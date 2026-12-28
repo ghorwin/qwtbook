@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="360" viewBox="0 0 820 360" font-family="Noto Sans, Roboto, sans-serif" font-size="14">
+	<rect x="0" y="0" width="820" height="360" fill="#ffffff"/>
+	<path d="M30 30 L480 30 L480 330" fill="none" stroke="#b03030" stroke-width="1.5"/>
+	<text x="36" y="322" fill="#8a1f1f" font-weight="bold">QwtPlotCanvas</text>
+	<rect x="204" y="70" width="236" height="174" rx="8" fill="#f1f5fa" stroke="#2f6cb0" stroke-width="1.5"/>
+	<rect x="226" y="92" width="192" height="56" fill="#eaf5ea" stroke="#3c8a3c" stroke-width="1" stroke-dasharray="4 3"/>
+	<rect x="242" y="108" width="46" height="24" fill="#ffffff" stroke="#999999" stroke-width="0.8"/>
+	<line x1="242" y1="120.0" x2="288" y2="120.0" stroke="#c81e1e" stroke-width="4"/>
+	<rect x="306" y="108" width="96" height="24" fill="#ffffff" stroke="#999999" stroke-width="0.8"/>
+	<text x="310" y="126" font-size="19">Vorlauf</text>
+	<rect x="226" y="166" width="192" height="56" fill="#eaf5ea" stroke="#3c8a3c" stroke-width="1" stroke-dasharray="4 3"/>
+	<rect x="242" y="182" width="46" height="24" fill="#ffffff" stroke="#999999" stroke-width="0.8"/>
+	<line x1="242" y1="194.0" x2="288" y2="194.0" stroke="#00823c" stroke-width="4"/>
+	<rect x="306" y="182" width="96" height="24" fill="#ffffff" stroke="#999999" stroke-width="0.8"/>
+	<text x="310" y="200" font-size="19">Raumluft</text>
+	<path d="M490 31 L496 31 L496 69 L490 69 M496 50.0 L506 50.0 L530 44 L540 44" fill="none" stroke="#b03030" stroke-width="1.5"/>
+	<text x="546" y="49" fill="#8a1f1f">setOffsetInCanvas(Qt::Vertical, …)</text>
+	<path d="M490 71 L496 71 L496 91 L490 91 M496 81.0 L506 81.0 L530 76 L540 76" fill="none" stroke="#2f6cb0" stroke-width="1.5"/>
+	<text x="546" y="81" fill="#1c4675">setMargin()</text>
+	<path d="M490 93 L496 93 L496 107 L490 107 M496 100.0 L506 100.0 L530 108 L540 108" fill="none" stroke="#3c8a3c" stroke-width="1.5"/>
+	<text x="546" y="113" fill="#1f5a1f">setItemMargin()</text>
+	<path d="M490 149 L496 149 L496 165 L490 165 M496 157.0 L506 157.0 L530 157.0 L540 157.0" fill="none" stroke="#2f6cb0" stroke-width="1.5"/>
+	<text x="546" y="162.0" fill="#1c4675">setSpacing()</text>
+	<path d="M288 252 L288 264 M306 252 L306 264 M288 258 L306 258 M297.0 258 L297.0 278" fill="none" stroke="#3c8a3c" stroke-width="1.5"/>
+	<text x="297.0" y="292" text-anchor="middle" fill="#1f5a1f">setItemSpacing()</text>
+	<path d="M440 252 L440 264 M480 252 L480 264 M440 258 L480 258 M460.0 258 L460.0 287 L540 287" fill="none" stroke="#b03030" stroke-width="1.5"/>
+	<text x="546" y="292" fill="#8a1f1f">setOffsetInCanvas(Qt::Horizontal, …)</text>
+	<path d="M288 206 L288 252 M306 206 L306 252" stroke="#3c8a3c" stroke-opacity="0.5" stroke-dasharray="4 4" fill="none"/>
+</svg>
