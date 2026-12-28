@@ -4,5 +4,582 @@
 [[sec:zoomer]]
 # Interactive Zooming and Panning of Plot Sections
 
+A diagram on screen is usually something you want to explore: magnify a section, shift it a bit to the left, go back to the overall view. Qwt provides three helper classes for this:
+
+- `QwtPlotZoomer` (header `QwtPlotZoomer` or `qwt_plot_zoomer.h`) - you drag a rectangle with the mouse, and this section is displayed. The zoomer remembers the visited sections in a stack, so you can go back and forward step by step.
+- `QwtPlotPanner` (header `QwtPlotPanner` or `qwt_plot_panner.h`) - shifts the visible section while a mouse button is held down.
+- `QwtPlotMagnifier` (header `QwtPlotMagnifier` or `qwt_plot_magnifier.h`) - zooms the section in or out with the mouse wheel, the mouse or keys.
+
+None of the three classes is a drawing element (`QwtPlotItem`). They are created as child objects of the canvas. There they install themselves as event filters and evaluate mouse and keyboard events. This is why you always pass `plot->canvas()` to the constructor and not the plot itself. Qt then takes care of deleting them.
+
+The classes belong to three separate families:
+
+- `QwtPicker` -> `QwtPlotPicker` -> `QwtPlotZoomer`: selection of points or areas with rubber band and coordinate display
+- `QwtPanner` -> `QwtPlotPanner`: panning
+- `QwtMagnifier` -> `QwtPlotMagnifier`: zooming in and out
+
+In the end, all three call `QwtPlot::setAxisScale()`. This switches off the automatic scaling of the affected axes (see <<sec:axisScales>>). What this means for new data is described in <<sec:zoomerAutoscale>>.
+
+With their default settings, the three classes also get in each other's way. If you use more than one of them, you have to adjust the mouse and key bindings (<<sec:zoomerPatterns>>, <<sec:panner>> and <<sec:magnifier>>).
+
+The example project `code/ZoomPanMagnify` combines all three classes so that they work together. Most source code excerpts in this chapter are taken from it.
+
+.Example program: rubber band while dragging a rectangle
+image::Zoomer/ZoomerRubberBand.png[pdfwidth=12cm]
+
+.Example program: the magnified section with coordinate display
+image::Zoomer/ZoomerZoomed.png[pdfwidth=12cm]
 
 
+[[sec:zoomerBasics]]
+## Zooming with QwtPlotZoomer
+
+The zoomer always works with exactly one pair of x and y axis. Without axis arguments, these are `xBottom` and `yLeft`:
+
+[source,cpp]
+----
+// Zoomer for xBottom and yLeft
+QwtPlotZoomer * zoomer = new QwtPlotZoomer(plot->canvas());
+// or with explicitly specified axes
+QwtPlotZoomer * zoomer2 = new QwtPlotZoomer(QwtAxis::XTop, QwtAxis::YRight, plot->canvas());
+----
+
+[CAUTION]
+====
+If you pass the plot instead of the canvas (`plot->canvas()`), the program crashes as soon as the zoomer accesses the plot (see also <<sec:tutorial1>>).
+====
+
+A newly created zoomer has the following properties:
+
+- If you drag a rectangle with the left mouse button held down, it is shown as a dashed rubber band (`QwtPicker::RectRubberBand`).
+- Only _while_ dragging, the coordinates are shown next to the mouse pointer (`QwtPicker::ActiveOnly`).
+- When the mouse button is released, the section is displayed.
+
+The zoomer treats very small rectangles specially: if they are narrower than 2 pixels in both directions, it was probably just a click, and they are ignored. If one side is shorter than 11 pixels, the rectangle is enlarged around its center to at least 11 pixels. So even a narrow strip results in a usable section.
+
+After each change of the section, the zoomer emits the signal `zoomed(const QRectF &)` with the new section in axis coordinates. This also applies when going back with the right mouse button or the keyboard.
+
+The zoomer can also be controlled from within the program, e.g. via toolbar buttons:
+
+[source,cpp]
+----
+zoomer->zoom(QRectF(10, 15, 20, 5)); // show section x = 10..30, y = 15..20
+zoomer->zoom(-1);                    // one step back
+zoomer->zoom(+1);                    // one step forward
+zoomer->zoom(0);                     // back to the overall view (zoom base)
+QRectF current = zoomer->zoomRect(); // currently displayed section
+----
+
+For a `QRectF`, `left()` and `top()` describe the _smallest_ values. In axis coordinates, `top()` therefore refers to the lower edge of the section. The zoomer normalizes each rectangle with `normalized()` and also copes with inverted axes.
+
+
+[[sec:zoomStack]]
+### The zoom stack
+
+The zoomer manages the visited sections as a stack (`QStack<QRectF>`) and remembers the position of the currently displayed section:
+
+- `zoomStack()[0]` is the _zoom base_, i.e. the overall view (also available via `zoomBase()`),
+- `zoomStack()[1]` is the first magnified section, `zoomStack()[2]` the second, and so on,
+- `zoomRectIndex()` returns the position of the displayed section and `zoomRect()` the section itself.
+
+As with the undo function of a text editor, `zoom(int offset)` only moves the position and deletes nothing. With `zoom(+1)` you get back to where you were before. If, however, you drag a new rectangle (or call `zoom(const QRectF &)`), all entries above the current position are deleted first. Then the new section is pushed onto the stack.
+
+.Example of the zoom stack
+[cols="3,2,4",options="header"]
+|====================
+| Action | `zoomRectIndex()` | Content of the stack
+| Start | 0 | Base
+| Drag rectangle A | 1 | Base, A
+| Drag rectangle B | 2 | Base, A, B
+| `zoom(-1)` | 1 | Base, *A*, B
+| `zoom(0)` | 0 | *Base*, A, B
+| `zoom(+1)` | 1 | Base, *A*, B
+| Drag rectangle C | 2 | Base, A, C
+|====================
+
+`zoom(int)` always stays within the stack: `zoom(-5)` takes you at most to the base, `zoom(+5)` at most to the topmost entry. If the new section is the same as the current one, nothing happens, and the signal `zoomed()` is not emitted.
+
+The depth of the stack can be limited:
+
+[source,cpp]
+----
+zoomer->setMaxStackDepth(5); // at most 5 zoom levels above the base
+----
+
+The default value -1 means unlimited, and 0 switches zooming off completely. The base is not counted, so the stack can have `maxStackDepth() + 1` entries. Once the maximum depth is reached, no new rectangle can be dragged. If you set the depth smaller than the current one, the zoomer zooms out accordingly and discards the surplus entries.
+
+The whole stack can also be read and set again later, e.g. to remember the view when switching between data sets:
+
+[source,cpp]
+----
+// remember view
+QStack<QRectF> savedStack = zoomer->zoomStack();
+int savedIndex = zoomer->zoomRectIndex();
+// ... restore later
+zoomer->setZoomStack(savedStack, savedIndex);
+----
+
+If the index is -1, the topmost entry is displayed. With a limited stack depth, `setZoomStack()` silently rejects a stack that has more than `maxStackDepth()` entries. Here, the base does count.
+
+#### Smallest section
+
+So that you cannot zoom arbitrarily deep into the floating point numbers, each section has a minimum size. It is returned by the virtual function `minZoomSize()` and is, by default, one hundred thousandth of the zoom base in each direction. If the current section is already that small in both directions, the zoomer does not start a new rubber band any more. Rectangles that are too small are enlarged to the minimum size.
+
+For other limits, you override the function in a derived class, e.g. if the x axis runs in days and you do not want to zoom below one minute:
+
+[source,cpp]
+----
+class MinuteZoomer : public QwtPlotZoomer {
+public:
+	using QwtPlotZoomer::QwtPlotZoomer;
+protected:
+	QSizeF minZoomSize() const override {
+		// x in days -> 1 minute; y as in the default
+		return QSizeF(1.0/(24*60), zoomBase().height() / 1e5);
+	}
+};
+----
+
+
+[[sec:zoomBase]]
+### Setting and updating the zoom base
+
+The zoomer determines the zoom base in its constructor from the _current_ axis scales. This leads to two typical mistakes:
+
+1. *The zoomer is created before the curves.* The axes are then still at the default range 0...1000. Exactly this range becomes the base, and a right-click to the overall view then shows 0...1000 instead of the data.
+2. *The data changes later.* The base then still shows the old data range.
+
+In both cases, the base has to be set again. There are two variants for this:
+
+- `setZoomBase(bool doReplot = true)` optionally replots first, so that pending scale changes are carried out. Then the function takes the current axis scales as the new base and clears the stack.
+- `setZoomBase(const QRectF & base)` sets the base to the given rectangle, extended by the currently visible section. If the current section does not match the base exactly, it is put on top as the first zoom level. So the view does not jump.
+
+The catch with `setZoomBase(true)`: the function takes the axes as they _currently are_. If the user has zoomed in, automatic scaling is off, and the magnified view becomes the new base. For a real overall view, you therefore switch automatic scaling on again first:
+
+[source,cpp]
+----
+void Plot::showAll() {
+	setAxisAutoScale(QwtAxis::XBottom);
+	setAxisAutoScale(QwtAxis::YLeft);
+	setAxisAutoScale(QwtAxis::YRight);
+	m_zoomer->setZoomBase(true);       // replot() recalculates the axes, then new base
+	m_zoomerRight->setZoomBase(false); // second zoomer: replot() has already happened
+}
+----
+
+After this call, automatic scaling remains switched on: the zoomer does not have to touch the axes, because base and axis range are the same. A click on "Show all" and loading new data can therefore be handled with the same function. In the example project, `generateData()` simply calls `showAll()` after setting the curve data.
+
+[TIP]
+====
+The simplest approach is to create the zoomers only _after_ setting the data. The constructor (like `setZoomBase()`) has an argument `doReplot`, which is `true` by default. Therefore the axes are recalculated once more before the base is determined.
+====
+
+If the axes of the zoomer are changed later with `setAxes()`, the base is determined again as well.
+
+
+[[sec:zoomerPatterns]]
+### Adjusting mouse and key bindings
+
+Which key does what is defined by the zoomer (like all pickers) in a `QwtEventPattern`. The bindings for a three-button mouse are:
+
+.Default bindings of `QwtPlotZoomer`
+[cols="2,3,3",options="header"]
+|====================
+| Pattern | Default | Effect for the zoomer
+| `MouseSelect1` | left mouse button | drag rectangle
+| `MouseSelect2` | right mouse button | to the base (`zoom(0)`)
+| `MouseSelect3` | middle mouse button | one step back (`zoom(-1)`)
+| `MouseSelect6` | Shift + middle mouse button | one step forward (`zoom(+1)`)
+| `KeyUndo` | `-` | one step back
+| `KeyRedo` | `+` | one step forward
+| `KeyHome` | Esc | to the base
+| `KeyAbort` | Esc | abort dragging the rectangle
+|====================
+
+The mouse buttons act on _release_, the keys only when no rectangle is being dragged. For mice with only two buttons, the bindings can be switched with `initMousePattern(2)`. `MouseSelect3` is then on Alt + left mouse button.
+
+The bindings are changed with `setMousePattern()` and `setKeyPattern()`. Many users expect the right mouse button to go back only one step instead of jumping straight to the overall view. In the example project, this is solved as follows:
+
+[source,cpp]
+----
+// Right mouse button: one step back
+setMousePattern(QwtEventPattern::MouseSelect3, Qt::RightButton);
+// Ctrl + right mouse button: back to the zoom base
+setMousePattern(QwtEventPattern::MouseSelect2, Qt::RightButton, Qt::ControlModifier);
+// Shift + right mouse button: one step forward
+setMousePattern(QwtEventPattern::MouseSelect6, Qt::RightButton, Qt::ShiftModifier);
+----
+
+This leaves the middle mouse button free for the panner.
+
+[CAUTION]
+====
+With the default bindings of the zoomer, "one step back" is on the middle mouse button. If you also put the `QwtPlotPanner` on the middle mouse button (as in the tutorial in <<sec:tutorial1>>), _both_ objects receive the event on release. You pan a magnified section, and at the same time the zoomer jumps back one step. The zoom level is lost. The remedy is the reassignment of `MouseSelect3` shown above (this is also what the Qwt example `bode` does).
+====
+
+When comparing mouse and key patterns, the modifier keys must match _exactly_. This has two consequences:
+
+- The `+` and `-` keys of the numeric keypad additionally send `Qt::KeypadModifier`. They therefore do not match the default pattern.
+- On a US keyboard, `+` can only be reached with the Shift key. This does not match the pattern `Qt::Key_Plus` without modifier either.
+
+If both should work, you have to catch one of the cases yourself, e.g. in an overridden function `widgetKeyPressEvent()`.
+
+[NOTE]
+====
+If the plot (or a parent widget) has a context menu, it appears on right-click in addition to the zoom action. In this case, you should either put the context menu on a different key or switch it off with `plot->setContextMenuPolicy(Qt::NoContextMenu)`.
+====
+
+
+[[sec:zoomerAppearance]]
+### Rubber band and coordinate display (tracker)
+
+The appearance of the rubber band and the coordinate display is set with these functions (see also <<sec:stylingItems>>):
+
+[source,cpp]
+----
+zoomer->setRubberBandPen(QPen(QColor(180,40,20), 1, Qt::DashLine));
+zoomer->setTrackerPen(QColor(Qt::black)); // text color of the coordinate display
+zoomer->setTrackerFont(QFont("Sans", 8));
+zoomer->setTrackerMode(QwtPicker::AlwaysOn);
+----
+
+The tracker knows three modes:
+
+- `QwtPicker::AlwaysOff` - no coordinate display
+- `QwtPicker::ActiveOnly` - only while dragging (default for the zoomer)
+- `QwtPicker::AlwaysOn` - always, as soon as the mouse is over the canvas
+
+With `setRubberBand(QwtPicker::NoRubberBand)`, the rubber band can be switched off completely.
+
+By default, the tracker shows the coordinates with four decimal places: `23.1623, 5.1435`. Often you want something different, e.g. with units or a date. To do so, you override the virtual function `trackerTextF()` of the class `QwtPlotPicker`. It receives the mouse position already in axis coordinates:
+
+[source,cpp]
+----
+QwtText Zoomer::trackerTextF(const QPointF & pos) const {
+	QString text = QString("%1 %2\n%3 %4")
+			.arg(pos.x(), 0, 'f', 1).arg(m_xUnit)
+			.arg(pos.y(), 0, 'f', 2).arg(m_yUnit);
+	QwtText t(text);
+	// semi-transparent background, so the text remains readable over curves
+	t.setBackgroundBrush(QBrush(QColor(255,255,255,200)));
+	return t;
+}
+----
+
+For a time axis (see <<sec:axisDate>>), you convert the x value back into a readable point in time with `QwtDate::toDateTime(pos.x()).toString("dd.MM.yyyy hh:mm")`.
+
+
+[[sec:zoomerMultipleAxes]]
+### Zooming with several y axes
+
+A zoomer only ever changes _its own_ two axes. If the diagram has curves on the left and on the right y axis, the right axis stays put when zooming, and the curves on it move out of the picture. The simplest solution is a second zoomer for the other pair of axes. It draws neither rubber band nor coordinate display:
+
+[source,cpp]
+----
+// Zoomer for the left y axis, with rubber band and coordinate display
+m_zoomer = new Zoomer(QwtAxis::XBottom, QwtAxis::YLeft, canvas());
+m_zoomer->setTrackerMode(QwtPicker::AlwaysOn);
+
+// Second zoomer for the right y axis, without its own display
+m_zoomerRight = new Zoomer(QwtAxis::XBottom, QwtAxis::YRight, canvas());
+m_zoomerRight->setRubberBand(QwtPicker::NoRubberBand);
+m_zoomerRight->setTrackerMode(QwtPicker::AlwaysOff);
+----
+
+Since both zoomers receive the same mouse and keyboard events, their stacks always have the same number of entries and the same position. Only for calls from within the program do you have to make sure yourself that both zoomers are treated the same (in the example `Plot::zoomBack()`, `Plot::zoomForward()` and `Plot::showAll()`).
+
+#### Zooming in one direction only
+
+For time series, you often want to magnify only the time axis and keep the y axis. To do so, override `zoom(const QRectF &)` and replace the y range of the new rectangle with the current one:
+
+[source,cpp]
+----
+class XZoomer : public QwtPlotZoomer {
+public:
+	XZoomer(QWidget * canvas) : QwtPlotZoomer(canvas) {}
+
+	using QwtPlotZoomer::zoom; // do not hide zoom(int)
+
+	void zoom(const QRectF & rect) override {
+		QRectF r = rect;
+		r.setTop(zoomRect().top());       // keep y range
+		r.setBottom(zoomRect().bottom());
+		QwtPlotZoomer::zoom(r);
+	}
+};
+----
+
+The `using` declaration is important: without it, the overridden function hides the function `zoom(int)` of the base class with the same name, and calls like `zoom(-1)` no longer compile. The rubber band still shows the dragged rectangle, but only the x range is displayed. If you want to make this visible as well, you can draw the rectangle over the full height of the canvas in `drawRubberBand()`.
+
+
+[[sec:panner]]
+## Panning with QwtPlotPanner
+
+The panner shifts the visible section while a mouse button is held down:
+
+[source,cpp]
+----
+QwtPlotPanner * panner = new QwtPlotPanner(plot->canvas());
+panner->setMouseButton(Qt::MiddleButton);
+----
+
+[CAUTION]
+====
+By default, the panner uses the _left_ mouse button, just like the zoomer does for the rubber band. If you use both classes, the panner must get a different button (or a combination like `Qt::LeftButton` with `Qt::ControlModifier`). Otherwise, dragging a rectangle pans instead of zooming.
+====
+
+The panner works in two steps:
+
+1. When the mouse button is pressed, it takes a snapshot (`QPixmap`) of the canvas and places itself on top as a separate widget. While dragging, it only moves this image and emits the signal `moved(int dx, int dy)` with the offset in pixels. The diagram is _not_ redrawn during this time. Panning therefore stays smooth even with very large amounts of data, but empty background initially appears at the edges.
+2. On release, it emits `panned(int dx, int dy)`. Connected to this signal is the slot `moveCanvas()`, which converts the pixel offset into new axis ranges, sets them with `setAxisScale()` and redraws the diagram.
+
+Further settings:
+
+[source,cpp]
+----
+panner->setOrientations(Qt::Horizontal);           // pan horizontally only
+panner->setAxisEnabled(QwtAxis::YRight, false);    // keep right y axis fixed
+panner->setAbortKey(Qt::Key_Escape);               // abort with Esc (default)
+panner->setCursor(Qt::ClosedHandCursor);           // mouse cursor while panning
+----
+
+By default, the panner shifts _all_ axes, including those for which there is no zoomer. With two y axes, the curves therefore stay correctly aligned while panning. There are no limits: you can move the section arbitrarily far away from the data.
+
+### Keeping panner and zoom stack in sync
+
+The panner knows nothing about the zoom stack. After panning, the diagram shows a section that is not on the stack at all. If you then go back one step with the zoomer and forward again, the panning is lost, because `zoom(+1)` displays the stored section from _before_ panning.
+
+The class `QwtPlotZoomer` does offer `moveBy()` and `moveTo()` to move the current section. However, both limit the section to the zoom base, and they do not emit the signal `zoomed()`. For syncing with the panner, it is simpler to replace the current entry of the stack with the actual axis ranges after panning. The function `scaleRect()` returns these ranges, but it is `protected`. This is why the custom zoomer class gets a public slot:
+
+[source,cpp]
+----
+void Zoomer::syncWithScales() {
+	const QRectF rect = scaleRect(); // currently visible section
+	if (rect == zoomRect())
+		return; // nothing to do
+
+	QStack<QRectF> stack = zoomStack();
+	int idx = (int)zoomRectIndex();
+	if (idx == 0) {
+		// The zoom base shall be kept, so create a new entry.
+		// Entries above the current position are discarded (as with zoom()).
+		stack.resize(1);
+		stack.push(rect);
+		idx = 1;
+	}
+	else {
+		stack[idx] = rect; // replace current entry
+	}
+	setZoomStack(stack, idx);
+}
+----
+
+When panning the overall view, the base must not be overwritten, otherwise "back to the base" no longer leads to the overall view. In this case, the function therefore creates a new entry. The slot is connected to the signal `panned()`. Since `moveCanvas()` was connected first in the constructor of the panner, the axes have already been shifted when the slot is called:
+
+[source,cpp]
+----
+connect(m_panner, &QwtPlotPanner::panned, this, &Plot::syncZoomers);
+
+void Plot::syncZoomers() {
+	m_zoomer->syncWithScales();
+	m_zoomerRight->syncWithScales();
+}
+----
+
+
+[[sec:magnifier]]
+## Magnifying with QwtPlotMagnifier
+
+The magnifier zooms the section in or out by a fixed factor:
+
+[source,cpp]
+----
+QwtPlotMagnifier * magnifier = new QwtPlotMagnifier(plot->canvas());
+----
+
+Without further settings, it reacts to three inputs:
+
+.Default settings of `QwtPlotMagnifier`
+[cols="2,3,2",options="header"]
+|====================
+| Input | Set with | Default factor
+| Mouse wheel | `setWheelFactor()`, `setWheelModifiers()` | 0.9 per notch
+| Hold right mouse button and move up/down | `setMouseButton()`, `setMouseFactor()` | 0.95 per mouse movement
+| Keys `+` and `-` | `setZoomInKey()`, `setZoomOutKey()`, `setKeyFactor()` | 0.9 per key press
+|====================
+
+A factor smaller than 1 reduces the displayed value range, i.e. the diagram is magnified. With the mouse wheel, however, the direction is unusual: if you turn the wheel forward (away from the user), the reciprocal of the factor is used, and you see a _larger_ value range. If you want it the other way round, specify a factor greater than 1:
+
+[source,cpp]
+----
+magnifier->setWheelFactor(1/0.9); // mouse wheel forward = zoom in
+----
+
+As with the panner, `setAxisEnabled()` can be used to keep individual axes fixed, e.g. to scale only the time axis with the mouse wheel.
+
+[CAUTION]
+====
+In its default settings, the magnifier does not get along with the zoomer either: both use the right mouse button and the keys `+` and `-`. If you drag with the right mouse button, the magnifier scales, and on release the zoomer jumps back to the base. In the example project, the mouse button of the magnifier is therefore switched off and the keyboard is moved to other keys:
+
+[source,cpp]
+----
+setMouseButton(Qt::NoButton);                         // no mouse button
+setZoomInKey(Qt::Key_PageUp, Qt::ControlModifier);    // Ctrl + Page Up
+setZoomOutKey(Qt::Key_PageDown, Qt::ControlModifier); // Ctrl + Page Down
+----
+====
+
+If the diagram is inside a `QScrollArea`, the mouse wheel should usually scroll the page. With `magnifier->setWheelModifiers(Qt::ControlModifier)`, the magnifier only zooms while the Ctrl key is pressed. All other mouse wheel events are passed through.
+
+If the canvas has the focus policy `Qt::NoFocus`, the magnifier sets it to `Qt::WheelFocus`, so that the keys arrive at all.
+
+### Magnifying around the mouse position
+
+`QwtPlotMagnifier` always scales around the _center_ of the current section. From map applications, one is used to the point under the mouse pointer staying put while turning the mouse wheel. This can be added with a derived class. It remembers the mouse position in `widgetWheelEvent()` and uses it as the fixed point in `rescale()`:
+
+[source,cpp]
+----
+void MouseMagnifier::widgetWheelEvent(QWheelEvent * wheelEvent) {
+	m_mousePos = wheelEvent->position().toPoint();
+	QwtPlotMagnifier::widgetWheelEvent(wheelEvent); // calls rescale()
+	m_mousePos = QPoint(-1,-1); // keyboard uses the center again
+}
+
+void MouseMagnifier::rescale(double factor) {
+	QwtPlot * plt = plot();
+	if (plt == nullptr || factor == 1.0 || factor <= 0.0)
+		return;
+
+	const bool autoReplot = plt->autoReplot();
+	plt->setAutoReplot(false);
+
+	for (int axisPos = 0; axisPos < QwtAxis::AxisPositions; ++axisPos) {
+		const QwtAxisId axisId(axisPos);
+		if (!isAxisEnabled(axisId))
+			continue;
+
+		const QwtScaleMap map = plt->canvasMap(axisId);
+		// calculate in pixel coordinates, then this also works for logarithmic axes
+		const double p1 = map.p1();
+		const double p2 = map.p2();
+		double center = 0.5*(p1 + p2);
+		if (m_mousePos.x() >= 0)
+			center = QwtAxis::isXAxis(axisPos) ? m_mousePos.x() : m_mousePos.y();
+
+		// scale the distance of the scale ends from the fixed point
+		const double v1 = map.invTransform(center + (p1 - center)*factor);
+		const double v2 = map.invTransform(center + (p2 - center)*factor);
+		plt->setAxisScale(axisId, v1, v2);
+	}
+
+	plt->setAutoReplot(autoReplot);
+	plt->replot();
+	emit rescaled();
+}
+----
+
+The calculation is done in pixel coordinates, i.e. in the same unit as the mouse position. Only the new scale ends are converted back into axis values with `invTransform()`. With logarithmic axes, the point under the mouse thus stays put as well. The original implementation in `QwtPlotMagnifier::rescale()` proceeds in the same way, only with the center as the fixed point.
+
+`QWheelEvent::position()` is available since Qt 5.14. For older versions, the example project contains a variant using `pos()`.
+
+Like the panner, the magnifier does not know the zoom stack. The derived class therefore emits the signal `rescaled()` after each change, which is connected to `syncZoomers()` just like the panner. `QwtPlotMagnifier` itself has no such signal.
+
+
+[[sec:zoomerSynchronized]]
+## Zooming several diagrams synchronously
+
+If several diagrams with a common time axis are placed one below the other, they should show the same x range when zooming and panning. The example project `code/PlotZoomerSynchronized` shows this for the zoomer. The diagram class forwards the signal `zoomed()` of its zoomer:
+
+[source,cpp]
+----
+connect(zoomer, &QwtPlotZoomer::zoomed, this, &Plot::zoomed);
+----
+
+In the main program, the diagrams are then cross-connected:
+
+[source,cpp]
+----
+QObject::connect(p1, &Plot::zoomed, p2, &Plot::onZoomed);
+QObject::connect(p2, &Plot::zoomed, p1, &Plot::onZoomed);
+----
+
+The receiving diagram only takes over the x range and keeps its own y range:
+
+[source,cpp]
+----
+void Plot::onZoomed(const QRectF & rect) {
+	// only adjust the x axis
+	QRectF currentZoomRect = zoomer->zoomRect();
+	currentZoomRect.setLeft(rect.left());
+	currentZoomRect.setRight(rect.right());
+	// block signals, so that nothing is sent back to the other diagram
+	blockSignals(true);
+	zoomer->zoom(currentZoomRect);
+	blockSignals(false);
+}
+----
+
+Without `blockSignals()`, the second diagram would send its own `zoomed()` signal back to the first one. This would not cause an infinite loop, because `zoom()` does not emit a signal if the section is unchanged. But the first diagram would get an unnecessary additional entry in its zoom stack.
+
+This solution has limits: the receiving diagram pushes _every_ section onto its stack as a new entry with `zoom(const QRectF &)`, even if the other diagram only went back one step. The stacks of the two diagrams thus drift apart. In addition, panning with the panner and the mouse wheel is not transferred, because these do not emit the signal `zoomed()`.
+
+### Synchronizing via the axis scales
+
+A more general approach is to listen not to the interaction objects, but to the axis itself. The scale widget emits the signal `QwtScaleWidget::scaleDivChanged()` whenever its scale division changes, no matter whether the zoomer, panner, magnifier or the program changed the axis:
+
+[source,cpp]
+----
+void syncX(QwtPlot * source, QwtPlot * target) {
+	QObject::connect(source->axisWidget(QwtAxis::XBottom), &QwtScaleWidget::scaleDivChanged,
+					 target, [source, target]()
+	{
+		const QwtInterval range = source->axisInterval(QwtAxis::XBottom);
+		if (range == target->axisInterval(QwtAxis::XBottom))
+			return; // already the same - prevents an infinite loop
+		target->setAxisScale(QwtAxis::XBottom, range.minValue(), range.maxValue());
+		target->replot();
+	});
+}
+
+// connect in both directions
+syncX(plot1, plot2);
+syncX(plot2, plot1);
+----
+
+Here, the comparison of the ranges is important. Without it, the target diagram would itself emit `scaleDivChanged()` after its `replot()`, and the diagrams would keep redrawing each other. If the diagrams have zoomers, call their `syncWithScales()` in the lambda after `replot()` (<<sec:panner>>). Then the zoom stack of the target diagram stays consistent as well.
+
+[TIP]
+====
+For the x axes of the diagrams to line up exactly, the y axes must have the same width. Otherwise, the canvas shifts as soon as the length of the numbers on the y axis changes while zooming. How to keep the width fixed is described in the section "Keeping the width of the axes constant" in <<sec:axes>>.
+====
+
+
+[[sec:zoomerAutoscale]]
+## Zooming and automatic scaling - typical pitfalls
+
+Finally, an overview of the most common problems.
+
+*New data does not appear.* After the first zooming, panning or magnifying, automatic scaling of the affected axes is off. This also applies if you then return to the base with the zoomer, because the axes are set with `setAxisScale()` here as well. New data outside the section remains invisible. The remedy is the function `showAll()` from <<sec:zoomBase>>.
+
+*Continuously new data (real time).* Here you have to decide whether the display should follow the data or whether the user is looking at a fixed section. A simple rule: if the user has not changed anything, i.e. the zoomer is at the base, the display follows the data. Otherwise, the section stays where it is:
+
+[source,cpp]
+----
+void Plot::appendData(...) {
+	// ... extend curve data ...
+	if (m_zoomer->zoomRectIndex() == 0)
+		showAll();   // user has not zoomed: adjust axes to the data
+	else
+		replot();    // keep section
+}
+----
+
+This only works if panning and mouse wheel zooming also end up on the stack (as in `syncWithScales()` above). Otherwise, the index remains at 0 after panning the overall view, and the view jumps back with the next data point.
+
+*The overall view shows 0 to 1000.* The zoomer was created before the data was set (see <<sec:zoomBase>>).
+
+*The zoomer loses its zoom level when panning.* Panner and zoomer are on the same mouse button (see <<sec:zoomerPatterns>>).
+
+*Logarithmic axes.* The zoomer converts the dragged rectangle into axis values via the scale transformation, and the minimum size is transformed as well. Zooming therefore also works on logarithmic axes. However, you must not specify a range with values less than or equal to 0 with `setZoomBase(const QRectF &)` or `zoom(const QRectF &)`.
+
+*Slow drawing at high magnification.* If you zoom deep into a curve with a very large number of points, most of the polygon lies outside the canvas. With the drawing attribute `QwtPlotCurve::ClipPolygons`, it is clipped to the visible area before drawing (see <<sec:curvePerformance>>).

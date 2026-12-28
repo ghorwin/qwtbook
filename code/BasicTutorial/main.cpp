@@ -161,6 +161,10 @@ int main(int argc, char *argv[]) {
 	// Achtung: NICHT QwtPlot selbst als 3 Argument übergeben, sonder das canvas()
 	QwtPlotZoomer * zoomer = new QwtPlotZoomer(QwtPlot::xBottom, QwtPlot::yLeft, plot.canvas());  // plot takes ownership
 	zoomer->setTrackerMode( QwtPlotPicker::AlwaysOn ); // Kurvenvwerte unterm Cursor anzeigen
+	// Rechte Maustaste: eine Zoomstufe zurück (Standard wäre die mittlere Maustaste, die brauchen wir für den Panner)
+	zoomer->setMousePattern( QwtEventPattern::MouseSelect3, Qt::RightButton );
+	// Strg + rechte Maustaste: zurück zur Gesamtansicht
+	zoomer->setMousePattern( QwtEventPattern::MouseSelect2, Qt::RightButton, Qt::ControlModifier );
 
 	// Panner hinzufügen, wie auch beim PlotZoomer muss das Canvas-Objekt als Argument übergeben werden
 	QwtPlotPanner * panner = new QwtPlotPanner(plot.canvas());  // plot takes ownership

@@ -360,11 +360,17 @@ The zoom functionality is added via the `QwtPlotZoomer` class (header `QwtPlotZo
 // Caution: do NOT pass QwtPlot itself as the 3rd argument, but plot.canvas()
 QwtPlotZoomer * zoomer = new QwtPlotZoomer(QwtPlot::xBottom, QwtPlot::yLeft, plot.canvas());  // plot takes ownership
 zoomer->setTrackerMode( QwtPlotPicker::AlwaysOn ); // show curve values under the cursor
+// Right mouse button: one zoom level back
+zoomer->setMousePattern( QwtEventPattern::MouseSelect3, Qt::RightButton );
+// Ctrl + right mouse button: back to the overall view
+zoomer->setMousePattern( QwtEventPattern::MouseSelect2, Qt::RightButton, Qt::ControlModifier );
 ----
 
 When you move the mouse over the diagram, you already see a changed cursor and, thanks to the call `setTrackerMode(QwtPlotPicker::AlwaysOn)`, you now also see the x and y values (of the axes `xBottom` and `yLeft`) under the cursor.
 
-You can zoom in by holding down the left mouse button and dragging a zoom rectangle. You can also do this several times in a row. `QwtPlot` internally remembers these zoom levels. You can zoom out by clicking the right mouse button, which always zooms out one zoom level.
+You can zoom in by holding down the left mouse button and dragging a zoom rectangle. You can also do this several times in a row. `QwtPlot` internally remembers these zoom levels. You can zoom out by clicking the right mouse button, which always zooms out one zoom level. Ctrl + right mouse button goes straight back to the overall view.
+
+However, you have to set up these bindings yourself, which is what the two calls to `setMousePattern()` do. By default, the zoomer jumps straight to the overall view on the right mouse button, and going back one zoom level is done with the _middle_ mouse button. But we need the middle mouse button for panning the diagram in a moment (see below). The complete bindings are described in <<sec:zoomerPatterns>>.
 
 [TIP]
 ====
@@ -388,7 +394,7 @@ image::BasicTutorial/Tutorial1_g.png[pdfwidth=6cm]
 
 ### Panning the plot section with QwtPlotPanner
 
-If you want to interactively move the section of a zoomed-in plot, you can add the `QwtPlotPanner` (header `QwtPlotZoomer` or `qwt_plot_zoomer.h`):
+If you want to interactively move the section of a zoomed-in plot, you can add the `QwtPlotPanner` (header `QwtPlotPanner` or `qwt_plot_panner.h`):
 
 [source,cpp]
 ----
@@ -397,7 +403,12 @@ QwtPlotPanner * panner = new QwtPlotPanner(plot.canvas());  // plot takes owners
 panner->setMouseButton(Qt::MiddleButton); // middle mouse button pans
 ----
 
-As with `QwtPlotZoomer`, the object is added as a child object of the canvas widget. It is customary to move screen content with the middle mouse button held down, so you set that with `setMouseButton()`.
+As with `QwtPlotZoomer`, the object is added as a child object of the canvas widget. It is customary to move screen content with the middle mouse button held down, so you set that with `setMouseButton()`. By default, the panner would use the left mouse button and thus get in the way of the zoom rectangle.
+
+[CAUTION]
+====
+Without the reassignment for the zoomer (see above), _both_ objects would react when the middle mouse button is released: the panner moves the section, and at the same time the zoomer jumps back one zoom level. More on this in <<sec:zoomerPatterns>>.
+====
 
 
 ---

@@ -133,6 +133,10 @@ Plot::Plot() {
 	// Achtung: NICHT QwtPlot selbst als 3 Argument übergeben, sonder das canvas()
 	zoomer = new QwtPlotZoomer(QwtPlot::xBottom, QwtPlot::yLeft, canvas());  // plot takes ownership
 	zoomer->setTrackerMode( QwtPlotPicker::AlwaysOn ); // Kurvenvwerte unterm Cursor anzeigen
+	// Mittlere Maustaste ist standardmäßig "eine Zoomstufe zurück" - die wird aber für den Panner gebraucht,
+	// daher auf die rechte Maustaste legen (Strg + rechte Maustaste = zurück zur Gesamtansicht)
+	zoomer->setMousePattern( QwtEventPattern::MouseSelect3, Qt::RightButton );
+	zoomer->setMousePattern( QwtEventPattern::MouseSelect2, Qt::RightButton, Qt::ControlModifier );
 
 	connect(zoomer, &QwtPlotZoomer::zoomed, this, &Plot::zoomed);
 
