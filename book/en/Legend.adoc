@@ -4,17 +4,393 @@
 [[sec:legend]]
 # Legend
 
+A legend assigns names to the curves, bars and other drawing elements. Qwt provides two variants:
+
+- `QwtLegend` is a _widget_ that lies next to the canvas and occupies its own space there.
+- `QwtPlotLegendItem` is a _drawing element_ and is painted into the canvas, on top of curves and grid.
+
+.External legend (left) and legend inside the canvas (right)
+image::Legend/LegendTypes.png[pdfwidth=14cm]
+
+.Differences between the two kinds of legend
+[cols="3,4,4",options="header"]
+|====================
+| | `QwtLegend` | `QwtPlotLegendItem`
+| Adding | `plot->insertLegend(legend, position)` | `legendItem->attach(plot)`
+| Location | left, right, above or below the diagram | any corner, edge or the center of the canvas
+| Space | reduces the size of the canvas | may cover parts of the curves
+| Too many entries | scroll bars | clipped
+| Clickable entries | yes | no
+| Appearance | palette, font, stylesheet | its own setter functions
+|====================
+
+Both variants show the same entries and can also be used at the same time. The diagrams in this chapter come from the example projects `code/LegendGallery` and `code/CurveLegendEntries`.
+
+
+[[sec:legendContents]]
+## What the legend shows
+
+You do not create the entries yourself. They come from the drawing elements and are updated automatically as soon as you add or remove a drawing element or change its title, color or symbol. Each entry consists of a text and an icon:
+
+[source,cpp]
+----
+curve->setTitle("Supply");                // text in the legend
+curve->setLegendIconSize(QSize(20,10));   // size of the icon, default is 8x8 pixels
+curve->setLegendAttribute(QwtPlotCurve::LegendShowLine, true); // line instead of color box
+----
+
+The icons of curves are described in <<sec:linecurves>>, the entries of bar charts in <<sec:barPlots>>.
+
+### Showing and hiding entries
+
+The attribute `QwtPlotItem::Legend` determines whether a drawing element appears in the legend. For auxiliary lines or a second curve for the same quantity you turn it off:
+
+[source,cpp]
+----
+curve->setItemAttribute(QwtPlotItem::Legend, false);
+----
+
+The default depends on the class:
+
+.Default of the attribute `QwtPlotItem::Legend`
+[cols="1,5",options="header"]
+|====================
+| Legend | Drawing elements
+| on | `QwtPlotCurve`, `QwtPlotIntervalCurve`, `QwtPlotSpectroCurve`, `QwtPlotTradingCurve`, `QwtPlotHistogram`, `QwtPlotBarChart`, `QwtPlotMultiBarChart`, `QwtPlotVectorField`
+| off | `QwtPlotMarker`, `QwtPlotGrid`, `QwtPlotZoneItem`, `QwtPlotShapeItem`, `QwtPlotTextLabel`, `QwtPlotSpectrogram` and all others
+|====================
+
+[NOTE]
+====
+A drawing element hidden with `setVisible(false)` keeps its legend entry. This is intentional, because it is the only way to turn curves back on via the legend (see <<sec:legendInteractive>>).
+====
+
+[[sec:legendOrder]]
+### Order of the entries
+
+The order cannot be set directly. It depends on when the legend is inserted:
+
+- If the curves are already in the diagram, the entries are sorted by _z value_. For equal z values, the order of the `attach()` calls applies.
+- If the legend is already in the diagram, each new entry is _appended at the end_, regardless of the z value.
+
+So if you want a specific order, insert the legend first and then the curves in the desired order.
+
+[CAUTION]
+====
+`setZ()` internally removes the drawing element and adds it again. Its entry therefore moves to the end of the legend. It is best to set the z value before calling `attach()`.
+====
+
+[TIP]
+====
+If you want to change the order of the legend entries afterwards, e.g. sort them by name or by z order, it is best to use `setItemAttribute()`. If you turn the attribute `QwtPlotItem::Legend` off and on again, the entry moves to the end of the legend. Doing this for all drawing elements in the desired order sorts the legend:
+
+[source,cpp]
+----
+QwtPlotItemList items = plot->itemList(); // already sorted by z order
+
+// sort by name, simply omit this for z order
+std::sort(items.begin(), items.end(), [](QwtPlotItem * a, QwtPlotItem * b) {
+	return a->title().text().localeAwareCompare(b->title().text()) < 0;
+});
+
+for (QwtPlotItem * item : items) {
+	if (item->testItemAttribute(QwtPlotItem::Legend)) {
+		item->setItemAttribute(QwtPlotItem::Legend, false); // remove entry
+		item->setItemAttribute(QwtPlotItem::Legend, true);  // append entry at the end
+	}
+}
+----
+
+This works for both kinds of legend. Since the entries are recreated, you have to set the state of toggle buttons again afterwards (see <<sec:legendInteractive>>).
+====
+
+
+[[sec:legendOutside]]
 ## External legend
 
-...
+The legend next to the canvas takes just one line (header `QwtLegend` or `qwt_legend.h`):
 
-## Legend drawing element
+[source,cpp]
+----
+plot->insertLegend(new QwtLegend, QwtPlot::RightLegend); // plot takes ownership
+----
 
-...
+### Position and size
 
+There are four positions. On the left and right the entries are placed below each other, at the top and bottom next to each other:
+
+.The four positions of the legend
+image::Legend/LegendPositions.png[pdfwidth=14cm]
+
+The legend gets as much space as it needs, but at most a certain share of the diagram. On the left and right this is half of the width, at the top and bottom one third of the height. A different share is passed as the third argument:
+
+[source,cpp]
+----
+// legend may take up at most 20 % of the diagram height
+plot->insertLegend(new QwtLegend, QwtPlot::BottomLegend, 0.2);
+----
+
+If the space is not sufficient, scroll bars appear.
+
+[TIP]
+====
+Long titles are not wrapped automatically, they make the legend wider instead. With a `<br>` in the title you define the line break yourself, e.g. `curve->setTitle("Supply temperature<br>heating circuit 1")`.
+====
+
+### Columns and alignment
+
+At the top and bottom, a row holds as many entries as fit next to each other. Use `setMaxColumns()` to limit the number. The entries are normally centered, the alignment is changed via the layout of the legend:
+
+[source,cpp]
+----
+QwtLegend * legend = new QwtLegend;
+plot->insertLegend(legend, QwtPlot::BottomLegend);
+legend->setMaxColumns(2); // only after insertLegend()
+legend->contentsWidget()->layout()->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+----
+
+.Legend with default settings (left) and with two left-aligned columns (right)
+image::Legend/LegendColumns.png[pdfwidth=14cm]
+
+[CAUTION]
+====
+For `TopLegend` and `BottomLegend`, `insertLegend()` resets the number of columns to "unlimited". You therefore have to call `setMaxColumns()` _afterwards_.
+
+If, on the other hand, you move an existing legend by calling `insertLegend()` again, the number of columns remains unchanged. When the legend moves from the right to the bottom, the entries are still placed below each other until you call `setMaxColumns(0)`.
+====
+
+[[sec:legendSpacing]]
+### Font, frame and spacing
+
+`QwtLegend` is a `QFrame`. It passes its font on to all entries, including those added later:
+
+[source,cpp]
+----
+QFont legendFont(qApp->font());
+legendFont.setPointSize(8);
+legend->setFont(legendFont);
+legend->setFrameStyle(QFrame::Box | QFrame::Plain);
+
+// spacing between the entries
+legend->contentsWidget()->layout()->setSpacing(0);
+----
+
+If the title of a drawing element has been given its own font or color with `QwtText::setFont()` or `QwtText::setColor()`, these take precedence. This way you can highlight individual entries. The text color and background of the entire legend are changed via the palette or a stylesheet (see <<sec:styling>>).
+
+For each entry the legend creates a `QwtLegendLabel`. It has two more distances: `setMargin()` for the margin around the entry and `setSpacing()` for the distance between icon and text. Since the entries are created automatically, it is best to change these values where they are created, namely in the virtual function `createWidget()`:
+
+[source,cpp]
+----
+class SpacedLegend : public QwtLegend {
+protected:
+	QWidget * createWidget(const QwtLegendData & data) const override {
+		// base class creates the QwtLegendLabel and connects its signals
+		QWidget * w = QwtLegend::createWidget(data);
+		QwtLegendLabel * label = qobject_cast<QwtLegendLabel*>(w);
+		if (label != nullptr) {
+			label->setMargin(5);  // margin around the entry
+			label->setSpacing(5); // distance between icon and text
+		}
+		return w;
+	}
+};
+----
+
+.Default legend (left) and legend with frame, smaller font and custom spacing (right)
+image::Legend/LegendSpacing.png[pdfwidth=14cm]
+
+As you can see, the frame spans the entire height of the canvas. If it should only enclose the entries, use a legend inside the canvas (<<sec:legendItem>>).
+
+[NOTE]
+====
+If you call `setSpacing()` on existing entries, the distance is initially wrong on high-resolution screens (scaling > 100 %), because Qwt 6.3.0 uses the unscaled icon size here. The problem does not occur with `createWidget()`.
+====
+
+[[sec:legendRemove]]
+### Removing and re-inserting the legend
+
+When a new legend is inserted, the previous one is deleted. If you pass a null pointer, the legend disappears altogether:
+
+[source,cpp]
+----
+plot->insertLegend(nullptr); // deletes the existing legend
+----
+
+Since the entries come from the drawing elements, nothing is lost. You can insert a new legend again at any time.
+
+[CAUTION]
+====
+`plot->legend()->hide()` does not work. The `QwtPlot` immediately shows a legend that has entries again during the next layout.
+====
+
+If you have configured the legend extensively, you may not want to delete it, but only take it out temporarily. There is no dedicated function for this, but there is a trick: the `QwtPlot` only deletes the legend if it is still its parent widget.
+
+[source,cpp]
+----
+// release the legend without deleting it
+QwtAbstractLegend * legend = plot->legend();
+legend->setParent(nullptr);
+plot->insertLegend(nullptr);
+QObject::disconnect(plot, nullptr, legend, nullptr);
+
+// ... and insert it again later
+plot->insertLegend(legend, QwtPlot::RightLegend);
+----
+
+As long as the legend is released, you have to take care of deleting it yourself. You should also not remove any drawing elements during this time: the legend no longer learns about it and keeps their entries.
+
+### Showing the legend elsewhere
+
+A `QwtLegend` does not have to be inside the diagram. You can also put it into any layout, a dock widget or a separate window. In this case you do not call `insertLegend()`, but connect the legend to the diagram yourself:
+
+[source,cpp]
+----
+QwtLegend * legend = new QwtLegend;
+legend->setMaxColumns(1);
+sideBarLayout->addWidget(legend); // layout next to the diagram
+
+QObject::connect(plot, &QwtPlot::legendDataChanged, legend, &QwtLegend::updateLegend);
+plot->updateLegend(); // transfer existing entries once
+----
+
+
+[[sec:legendInteractive]]
+## Clickable legend
+
+Often you want to show and hide curves by clicking on the legend entry. `QwtLegend` offers three modes for this:
+
+- `QwtLegendData::ReadOnly` - display only (default)
+- `QwtLegendData::Clickable` - entry behaves like a push button and emits the signal `clicked()`
+- `QwtLegendData::Checkable` - entry behaves like a toggle button and emits the signal `checked()`
+
+The mode is set with `setDefaultItemMode()`, before the entries are created. Two variants with different looks follow:
+
+.Entries as toggle buttons (left) and as clickable texts (right), each with the curve "Rücklauf" (return) hidden
+image::Legend/LegendInteractive.png[pdfwidth=14cm]
+
+### Entries as toggle buttons
+
+[source,cpp]
+----
+QwtLegend * legend = new QwtLegend;
+legend->setDefaultItemMode(QwtLegendData::Checkable); // before insertLegend()
+plot->insertLegend(legend, QwtPlot::RightLegend);
+
+// initially all curves are visible, so turn on all entries
+for (QwtPlotItem * item : plot->itemList()) {
+	QWidget * w = legend->legendWidget(plot->itemToInfo(item));
+	QwtLegendLabel * label = qobject_cast<QwtLegendLabel*>(w);
+	if (label != nullptr)
+		label->setChecked(item->isVisible()); // does not emit a signal
+}
+
+QObject::connect(legend, &QwtLegend::checked, plot, [plot](const QVariant & itemInfo, bool on) {
+	plot->infoToItem(itemInfo)->setVisible(on);
+	plot->replot();
+});
+----
+
+The legend does not know the drawing elements directly, but only a `QVariant`. You convert between the two with `QwtPlot::itemToInfo()` and `QwtPlot::infoToItem()`. Both signals additionally pass the index of the entry. You only need it for drawing elements with several entries, e.g. bar charts.
+
+[IMPORTANT]
+====
+New entries are always _off_. This also applies to curves that you add later or whose z value you change (<<sec:legendOrder>>). You then have to set the state again with `setChecked()`.
+====
+
+### Clickable texts
+
+The sunken frames of the toggle buttons do not suit every design. It often looks nicer to show the text of hidden curves in gray. To do so, use the mode `Clickable` and change the text color via the title:
+
+[source,cpp]
+----
+legend->setDefaultItemMode(QwtLegendData::Clickable);
+plot->insertLegend(legend, QwtPlot::RightLegend);
+
+QObject::connect(legend, &QwtLegend::clicked, plot, [plot](const QVariant & itemInfo) {
+	QwtPlotItem * item = plot->infoToItem(itemInfo);
+	item->setVisible(!item->isVisible());
+
+	QwtText title = item->title();
+	title.setColor(item->isVisible() ? Qt::black : Qt::gray);
+	item->setTitle(title); // also updates the legend
+	plot->replot();
+});
+----
+
+In this variant the state is held by the curve alone. So there is nothing to synchronize when curves are added.
+
+[TIP]
+====
+Hidden curves are ignored by the automatic axis scaling. The axis range may therefore change when toggling. If this bothers you, set a fixed range with `setAxisScale()` (see <<sec:axisScales>>).
+====
+
+
+[[sec:legendItem]]
+## Legend inside the canvas
+
+The `QwtPlotLegendItem` (header `QwtPlotLegendItem` or `qwt_plot_legenditem.h`) is added with `attach()` like any other drawing element. Without further settings it has neither frame nor background and is located at the bottom right. Usually you want to adjust this:
+
+[source,cpp]
+----
+QwtPlotLegendItem * legendItem = new QwtPlotLegendItem;
+legendItem->setRenderHint(QwtPlotItem::RenderAntialiased, true); // for rounded corners
+legendItem->setAlignmentInCanvas(Qt::AlignTop | Qt::AlignRight);
+legendItem->setMaxColumns(1); // default is 2 columns
+legendItem->setBackgroundBrush(QColor(255,255,255,220)); // slightly translucent
+legendItem->setBorderPen(QColor(150,150,150));
+legendItem->setBorderRadius(4);
+legendItem->setMargin(4);
+legendItem->attach(plot);
+----
+
+Font and text color are set with `setFont()` and `setTextPen()`. Palette and stylesheet have no effect here. As with all drawing elements, changes only become visible after the next `replot()`.
+
+The legend has the z value 100 and is therefore above curves and markers. It has no influence on the automatic axis scaling, so it can cover data. The easiest way to make room is to choose a slightly larger axis range, as in the figure at the beginning of the chapter.
+
+### Distances
+
+The `QwtPlotLegendItem` has five different distances that are easily confused:
+
+.Distances of the legend inside the canvas, blue: entire legend, green: single entry, red: canvas
+image::Legend/LegendItemGeometry.png[pdfwidth=13cm]
+
+.Functions and default values in pixels
+[cols="3,5,1",options="header"]
+|====================
+| Function | Meaning | Default
+| `setOffsetInCanvas()` | distance to the border of the canvas, separately for horizontal and vertical | 10
+| `setMargin()` | margin between frame and entries | 0
+| `setSpacing()` | spacing between the entries | 0
+| `setItemMargin()` | margin inside each entry | 4
+| `setItemSpacing()` | distance between icon and text | 4
+|====================
+
+### Background for individual entries
+
+With `setBackgroundMode()` you define whether frame and background are drawn for the entire legend or for each entry individually. In the second case you need some spacing between the entries:
+
+[source,cpp]
+----
+legendItem->setBackgroundMode(QwtPlotLegendItem::ItemBackground);
+legendItem->setMargin(0);
+legendItem->setSpacing(4);
+----
+
+.Background for the entire legend (left) and for individual entries (right)
+image::Legend/LegendItemBackground.png[pdfwidth=14cm]
+
+Here you can also see the sorting by z value: the comfort zone ("Komfortbereich") was added after the curves, but comes first in the legend, because a `QwtPlotZoneItem` has the smaller z value.
+
+[TIP]
+====
+The legend inside the canvas is not clickable. But you can add this yourself: the function `legendGeometries(item)` returns the rectangles of the entries of a drawing element in canvas pixels. With these, an event filter for `plot->canvas()` can check which entry is below the mouse cursor.
+====
+
+
+[[sec:legendIcons]]
 ## Custom legend icons
 
-Sometimes, however, you want to display entirely custom icons. You can do this by deriving one of the child classes of `QwtPlotItem` and overriding the virtual function `QwtPlotItem::legendIcon()`. In it you can then paint/generate an image to your heart's content and return it as a `QwtGraphic`.
+Sometimes you want to display entirely custom icons. You can do this by deriving one of the child classes of `QwtPlotItem` and overriding the virtual function `QwtPlotItem::legendIcon()`. In it you can then paint/generate an image to your heart's content and return it as a `QwtGraphic`.
 
 The `QwtGraphic` object is used like an ordinary paint device, i.e. you create a `QPainter` with it and start drawing.
 
@@ -78,3 +454,89 @@ image::Legend/PlotCurveLegendLinieWithCustomLegendIcon2.png[pdfwidth=8cm]
 ====
 When drawing your own icons, you can also fix the size of the icon as in the example above. That way you have complete control over the appearance and can also factor in DPI scaling (for high-res screens).
 ====
+
+### Icons for drawing elements without their own icon
+
+Some drawing elements do not come with an icon at all, e.g. the `QwtPlotZoneItem`. If you turn on the attribute `QwtPlotItem::Legend` for these, only the title appears. For a simple color box you do not have to draw yourself, but can use the helper function `defaultIcon()`:
+
+[source,cpp]
+----
+class LegendZoneItem : public QwtPlotZoneItem {
+public:
+	QwtGraphic legendIcon(int, const QSizeF & size) const override {
+		return defaultIcon(brush(), size);
+	}
+};
+----
+
+This is how the green box for the comfort zone in the example above was created. The size `size` is the value set with `setLegendIconSize()`.
+
+
+[[sec:legendData]]
+## Custom legend entries
+
+If you want to define not just the icon but the entire entry, override the virtual function `QwtPlotItem::legendData()`. It returns a list of `QwtLegendData` objects, i.e. one or more entries. Each entry contains values for different _roles_:
+
+- `QwtLegendData::TitleRole` - text as `QwtText`
+- `QwtLegendData::IconRole` - icon as `QwtGraphic`
+- `QwtLegendData::ModeRole` - mode of this entry, if it should differ from the default mode of the legend
+- from `QwtLegendData::UserRole` on - your own data, which you can evaluate in a derived legend class
+
+In the following example the legend additionally shows the value range of each curve:
+
+.Legend with the value range of the curves
+image::Legend/LegendRange.png[pdfwidth=11cm]
+
+[source,cpp]
+----
+class RangeCurve : public QwtPlotCurve {
+public:
+	explicit RangeCurve(const QString & title) : QwtPlotCurve(title) {}
+
+	QList<QwtLegendData> legendData() const override {
+		// get the default entry with title and icon
+		QList<QwtLegendData> entries = QwtPlotCurve::legendData();
+		if (dataSize() == 0)
+			return entries;
+
+		// replace only the text
+		const QLocale locale(QLocale::English);
+		QwtText text = entries[0].title();
+		text.setText(QString("<b>%1</b><br>%2 to %3 °C")
+					 .arg(title().text(), locale.toString(minYValue(), 'f', 1), locale.toString(maxYValue(), 'f', 1)),
+					 QwtText::RichText);
+		entries[0].setValue(QwtLegendData::TitleRole, QVariant::fromValue(text));
+		return entries;
+	}
+};
+----
+
+[IMPORTANT]
+====
+New data points do not trigger an update of the legend, not even with `replot()`. If the entry depends on the data, as it does here, you have to trigger the update yourself:
+
+[source,cpp]
+----
+curve->setSamples(x, y);
+curve->legendChanged(); // recreate the legend entry
+plot->replot();
+----
+====
+
+### Completely custom legends
+
+You can also use other widgets for the entries, e.g. with a check box. To do so, override `updateWidget()` in addition to `createWidget()` in a class derived from `QwtLegend`, because the default implementation only updates `QwtLegendLabel`. For such entries to be exported as well, you also have to override `renderItem()`.
+
+If the legend should not be a table but, for example, a tree view, derive directly from `QwtAbstractLegend`. An example of this is included in the Qwt sources: `examples/stockchart`.
+
+
+[[sec:legendExport]]
+## Printing and exporting the legend
+
+The `QwtPlotRenderer` (see <<sec:print>>) draws both kinds of legend. For the external legend there are some differences to the display on screen:
+
+- A frame set with `setFrameStyle()` is missing. Frames from a stylesheet, however, are drawn.
+- There are no scroll bars. Entries that no longer fit into the legend are clipped. With many curves you therefore have to choose a larger image or distribute the entries over several columns.
+- A legend outside of the diagram is not exported.
+
+With `QwtPlotRenderer::DiscardLegend` you omit the external legend in the export. This has no effect on a `QwtPlotLegendItem`, which you hide with `setVisible(false)` before the export.
