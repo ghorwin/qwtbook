@@ -2,5 +2,257 @@
 
 <<<
 [[sec:marker]]
-# Marker Lines
+# Markers and Marker Lines
 
+Markers are used to highlight individual spots in a diagram: limits, points in time, maxima, outliers or simply a text note. The drawing element for this is `QwtPlotMarker` (header `QwtPlotMarker` or `qwt_plot_marker.h`).
+
+A marker always belongs to _one_ point in plot coordinates and consists of up to three parts, which can be combined freely:
+
+- a *line* (horizontal, vertical or both as a crosshair),
+- a *symbol* at the marker point,
+- a *label*, i.e. a text next to, above or below the line or symbol.
+
+A simple limit line takes only a few lines of code:
+
+[source,cpp]
+----
+QwtPlotMarker * limit = new QwtPlotMarker;
+limit->setLineStyle(QwtPlotMarker::HLine);              // horizontal line
+limit->setLinePen(QColor(200,0,0), 2, Qt::DashLine);
+limit->setYValue(90);                                   // position in plot coordinates
+limit->setLabel(QwtText("Limit 90 °C"));
+limit->setLabelAlignment(Qt::AlignRight | Qt::AlignTop); // right, above the line
+limit->attach(plot);                                    // plot takes ownership
+----
+
+A newly created marker has no line, no symbol and no label. So if you forget `setLineStyle()`, you won't see a line even though a `QPen` is set.
+
+[[sec:markerVariants]]
+## Overview of marker variants
+
+The following diagram shows a temperature curve during heating and cooling and contains seven different markers:
+
+.Different marker variants in one diagram
+image::Marker/MarkerVariants.png[pdfwidth=14cm]
+
+.Markers in the example diagram
+[cols="4,2,3,4",options="header"]
+|====================
+| Marker | Line style | Symbol | Label alignment
+| Grenzwert 90 °C (limit) | `HLine` | - | `AlignRight \| AlignTop`
+| Heizung aus (heating off) | `VLine` | - | `AlignRight \| AlignBottom`, rotated
+| Maximum | `NoLine` | `QwtSymbol::Ellipse` | `AlignRight \| AlignTop`
+| Ausreißer (outlier) | `NoLine` | `QwtSymbol::XCross` | `AlignHCenter \| AlignTop`
+| 75 min, 29.7 °C | `Cross` | - | `AlignRight \| AlignTop`
+| halb abgekühlt (half cooled down) | custom class | `QwtSymbol::Diamond` | `AlignRight \| AlignTop`
+| Aufheizphase (heating phase) | `NoLine` | - | `AlignCenter` (default)
+|====================
+
+The complete source code is available in the example project `code/MarkerGallery`. The individual variants are described below.
+
+### Lines
+
+The line type is set with `setLineStyle()`:
+
+- `QwtPlotMarker::NoLine` - no line (default)
+- `QwtPlotMarker::HLine` - horizontal line, its position is determined by the y value alone
+- `QwtPlotMarker::VLine` - vertical line, its position is determined by the x value alone
+- `QwtPlotMarker::Cross` - horizontal and vertical line through the marker point
+
+The lines always span the entire canvas, even when zooming or panning the diagram. Color, width and line pattern are set with `setLinePen()`. The position is specified with `setValue(x,y)` or individually with `setXValue()` and `setYValue()`.
+
+The vertical line in the example has a rotated label:
+
+[source,cpp]
+----
+QwtPlotMarker * heatingOff = new QwtPlotMarker;
+heatingOff->setLineStyle(QwtPlotMarker::VLine);
+heatingOff->setLinePen(QColor(120,120,120), 1);
+heatingOff->setXValue(40);
+heatingOff->setLabel(QwtText("Heating off"));
+heatingOff->setLabelOrientation(Qt::Vertical); // rotates only the label, not the line
+heatingOff->setLabelAlignment(Qt::AlignRight | Qt::AlignBottom);
+heatingOff->attach(plot);
+----
+
+### Symbols
+
+For individual points you give the marker a `QwtSymbol`. All symbol types from <<sec:plotSymbols>> are available, including custom shapes, SVG graphics and images:
+
+[source,cpp]
+----
+QwtPlotMarker * maximum = new QwtPlotMarker;
+maximum->setValue(40, temperature(40));
+QwtSymbol * circle = new QwtSymbol(QwtSymbol::Ellipse);
+circle->setSize(9);
+circle->setPen(QColor(0,40,180), 2);
+circle->setBrush(Qt::white);
+maximum->setSymbol(circle); // marker takes ownership of the symbol
+maximum->setLabel(QwtText("Maximum"));
+maximum->setLabelAlignment(Qt::AlignRight | Qt::AlignTop);
+maximum->setRenderHint(QwtPlotItem::RenderAntialiased, true);
+maximum->attach(plot);
+----
+
+[IMPORTANT]
+====
+The marker takes over the symbol and also deletes it. Therefore, you must not pass the same `QwtSymbol` object to several markers; each marker needs its own.
+====
+
+[TIP]
+====
+If you want to show a large number of points with the same symbol, it is better to use _one_ `QwtPlotCurve` with the style `QwtPlotCurve::NoCurve` and a symbol. Markers are worthwhile for individual points, especially if these have individual labels.
+====
+
+### Labels
+
+The label is a `QwtText` and can therefore have its own color, font, background and border. For the crosshair, the colored background ensures that the text remains readable on top of curves and grid lines:
+
+[source,cpp]
+----
+QwtText crosshairLabel("75 min | 29.7 °C");
+crosshairLabel.setColor(Qt::white);
+crosshairLabel.setBackgroundBrush(QColor(0,130,60));
+crosshairLabel.setBorderRadius(3);
+crosshair->setLabel(crosshairLabel);
+----
+
+Formatted text is possible as well. A marker without any line or symbol thus becomes a text note in the diagram:
+
+[source,cpp]
+----
+QwtPlotMarker * note = new QwtPlotMarker;
+note->setValue(20, 10);
+QwtText noteLabel("<b>Heating phase</b><br>Heating power 100 %", QwtText::RichText);
+noteLabel.setBackgroundBrush(QColor(255,250,215));
+noteLabel.setBorderPen(QColor(200,190,140));
+note->setLabel(noteLabel); // default alignment is Qt::AlignCenter
+note->attach(plot);
+----
+
+[NOTE]
+====
+If no color is set in the `QwtText`, the label is drawn in the _color of the line_. In the example, this can be seen in the red limit and the gray "Heizung aus" (heating off). Markers without a line have black text by default.
+====
+
+
+[[sec:markerAlignment]]
+## Label alignment
+
+`setLabelAlignment()` determines where the label is placed. The value always describes the position of the label _relative to a reference point_: `Qt::AlignLeft` means that the text is located to the left _of_ the reference point. What the reference point is depends on the line style:
+
+.Reference of the alignment depending on the line style
+[cols="2,4,4",options="header"]
+|====================
+| Line style | `AlignLeft`, `AlignHCenter`, `AlignRight` | `AlignTop`, `AlignVCenter`, `AlignBottom`
+| `NoLine`, `Cross` | left of, centered on, right of the marker point | above, on, below the marker point
+| `HLine` | left edge, center, right edge of the _canvas_ | above, on, below the line
+| `VLine` | left of, on, right of the line | top edge, center, bottom edge of the _canvas_
+|====================
+
+The following figure shows all nine combinations for each line style. The texts correspond to the values set, i.e. "Left | Top" stands for `Qt::AlignLeft | Qt::AlignTop`:
+
+.All label alignments for the four line styles
+image::Marker/LabelAlignment.png[pdfwidth=14cm]
+
+With `HLine` and `VLine` the label therefore stays at the edge of the canvas even when zooming. With `NoLine` and `Cross` it moves along with the marker point.
+
+[CAUTION]
+====
+The default value is `Qt::AlignCenter`. This places the text exactly _on_ the line or symbol, so that it is struck through. This also happens if you specify only one direction, e.g. only `Qt::AlignRight` for a horizontal line. You should therefore always set both directions, or give the label a background with `QwtText::setBackgroundBrush()` that covers the line.
+====
+
+### Rotated labels
+
+`setLabelOrientation(Qt::Vertical)` rotates the label by 90° so that it reads from bottom to top. This saves space, especially with several vertical lines next to each other. The meaning of the alignment does not change:
+
+.Alignments with rotated labels
+image::Marker/LabelOrientation.png[pdfwidth=12cm]
+
+### Spacing
+
+The distance between the label and the line or symbol is set in pixels with `setSpacing()`, the default is 2 pixels. For `HLine` and `VLine` it also applies to the distance from the edge of the canvas.
+
+The size of the symbol is only taken into account for `NoLine` and `Cross`. If you combine a single horizontal or vertical line with a symbol, the label may cover the symbol.
+
+[NOTE]
+====
+Labels are clipped at the edge of the canvas. For markers close to the right edge it is therefore better to use `Qt::AlignLeft`, or to enlarge the axis range.
+====
+
+
+## Markers, axes and legend
+
+Like all drawing elements, markers are assigned to one x axis and one y axis with `setAxes()` (see <<sec:plotitems>>). A limit line for the right y axis therefore additionally needs:
+
+[source,cpp]
+----
+marker->setYAxis(QwtPlot::yRight);
+----
+
+Unlike curves, markers by default have no influence on automatic axis scaling and do not appear in the legend. If a limit lies outside the value range of the curves, it is thus not visible with automatic scaling. Both can be enabled:
+
+[source,cpp]
+----
+// take the marker into account for automatic axis scaling
+marker->setItemAttribute(QwtPlotItem::AutoScale, true);
+
+// show the marker in the legend, the title is used for this (not the label)
+marker->setTitle("Limit");
+marker->setItemAttribute(QwtPlotItem::Legend, true);
+----
+
+For axis scaling, only the y value is considered for horizontal lines and only the x value for vertical lines.
+
+[TIP]
+====
+Markers have a z value of 30 and are therefore drawn on top of curves (z value 20). If a line should run _behind_ the curves, use e.g. `marker->setZ(15)`.
+====
+
+## Moving and removing markers
+
+Markers can be changed at any time, for example to let a time marker move along during an animation:
+
+[source,cpp]
+----
+marker->setXValue(currentTime);
+plot->replot(); // not needed if autoReplot is enabled
+----
+
+A marker can be hidden temporarily with `marker->setVisible(false)`. All markers are removed and deleted at once with:
+
+[source,cpp]
+----
+plot->detachItems(QwtPlotItem::Rtti_PlotMarker, true);
+----
+
+[[sec:markerCustom]]
+## Custom markers
+
+If the existing line styles are not sufficient, you can derive your own class from `QwtPlotMarker`. Line, symbol and label are each drawn in a separate virtual function: `drawLines()`, `drawSymbol()` and `drawLabel()`. So you only override the part that should look different.
+
+For the marker "halb abgekühlt" (half cooled down) in the example, the lines should not span the entire canvas, but only run from the axes to the marker point:
+
+[source,cpp]
+----
+class DropLineMarker : public QwtPlotMarker {
+protected:
+	void drawLines(QPainter * painter, const QRectF & canvasRect, const QPointF & pos) const override {
+		painter->setPen(linePen());
+		// from the left edge to the point
+		QwtPainter::drawLine(painter, QPointF(canvasRect.left(), pos.y()), pos);
+		// from the point to the bottom edge
+		QwtPainter::drawLine(painter, pos, QPointF(pos.x(), canvasRect.bottom()));
+	}
+};
+----
+
+The marker point `pos` is already converted to screen coordinates, and `canvasRect` is the rectangle of the canvas. The line style remains `NoLine`, so that the label is aligned to the marker point.
+
+## Related drawing elements
+
+For some tasks there are more suitable classes than `QwtPlotMarker`:
+
+- `QwtPlotZoneItem` fills an entire x or y range, e.g. a tolerance range.
+- `QwtPlotTextLabel` shows a text at a fixed position of the canvas, independent of the plot coordinates, e.g. a note at the top center.
+- `QwtPlotShapeItem` draws arbitrary shapes (`QPainterPath`, rectangles, polygons) in plot coordinates. Unlike symbols, these grow when zooming in.

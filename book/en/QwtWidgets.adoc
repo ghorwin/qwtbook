@@ -7,7 +7,7 @@
 Besides `QwtPlot`, the Qwt library contains a number of other input components, which are briefly introduced in this chapter.
 Many of these components are modeled on classic displays and adjustment dials in scientific/technical instruments.
 
-For displaying the scales, the components introduced below internally use the scale computation and scale drawing classes described in more detail in <<sec:axisScales>>.
+For displaying the scales, the components introduced below internally use the scale computation and scale drawing classes described in more detail in <<sec:axisScales>> and <<sec:axisDrawing>>.
 
 ## Slider
 

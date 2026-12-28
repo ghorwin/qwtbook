@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="420" viewBox="0 0 820 420" font-family="Noto Sans, Roboto, sans-serif" font-size="14" text-anchor="middle">
+	<rect x="0" y="0" width="820" height="420" fill="#ffffff"/>
+	<!-- Zeichenfläche -->
+	<rect x="170" y="60" width="512" height="262" fill="#fbfbfb" stroke="#b03030" stroke-width="1.5"/>
+	<text x="670" y="310" text-anchor="end" fill="#8a1f1f" font-weight="bold">QwtPlotCanvas</text>
+	<!-- Skalen (Plotkoordinaten) -->
+	<g stroke="#2f6cb0" stroke-width="1.5">
+		<line x1="176" y1="332" x2="676" y2="332"/>
+		<line x1="160" y1="316" x2="160" y2="66"/>
+		<line x1="176" y1="332" x2="176" y2="340"/>
+		<line x1="276" y1="332" x2="276" y2="340"/>
+		<line x1="376" y1="332" x2="376" y2="340"/>
+		<line x1="476" y1="332" x2="476" y2="340"/>
+		<line x1="576" y1="332" x2="576" y2="340"/>
+		<line x1="676" y1="332" x2="676" y2="340"/>
+		<line x1="152" y1="316" x2="160" y2="316"/>
+		<line x1="152" y1="266" x2="160" y2="266"/>
+		<line x1="152" y1="216" x2="160" y2="216"/>
+		<line x1="152" y1="166" x2="160" y2="166"/>
+		<line x1="152" y1="116" x2="160" y2="116"/>
+		<line x1="152" y1="66" x2="160" y2="66"/>
+	</g>
+	<g fill="#1c4675">
+		<text x="176" y="357">0</text>
+		<text x="276" y="357">2</text>
+		<text x="376" y="357">4</text>
+		<text x="476" y="357">6</text>
+		<text x="576" y="357">8</text>
+		<text x="676" y="357">10</text>
+		<text x="146" y="321" text-anchor="end">0</text>
+		<text x="146" y="271" text-anchor="end">10</text>
+		<text x="146" y="221" text-anchor="end">20</text>
+		<text x="146" y="171" text-anchor="end">30</text>
+		<text x="146" y="121" text-anchor="end">40</text>
+		<text x="146" y="71" text-anchor="end">50</text>
+		<text x="426" y="384" font-weight="bold">x: s1 = 0 ... s2 = 10</text>
+		<text transform="translate(100 191) rotate(-90)" font-weight="bold">y: s1 = 0 ... s2 = 50</text>
+	</g>
+	<!-- Bildschirmkoordinaten (Pixel) -->
+	<g stroke="#c98a00" stroke-width="1.5" fill="none">
+		<line x1="170" y1="48" x2="698" y2="48"/>
+		<path d="M690 43 L698 48 L690 53"/>
+		<line x1="694" y1="60" x2="694" y2="338"/>
+		<path d="M689 330 L694 338 L699 330"/>
+		<line x1="176" y1="42" x2="176" y2="54"/>
+		<line x1="376" y1="42" x2="376" y2="54"/>
+		<line x1="676" y1="42" x2="676" y2="54"/>
+		<line x1="688" y1="316" x2="700" y2="316"/>
+		<line x1="688" y1="166" x2="700" y2="166"/>
+		<line x1="688" y1="66" x2="700" y2="66"/>
+	</g>
+	<g fill="#7a5400">
+		<text x="176" y="34">p1 = 6</text>
+		<text x="376" y="34">206</text>
+		<text x="676" y="34">p2 = 506</text>
+		<text x="704" y="53" text-anchor="start" font-weight="bold">x [Pixel]</text>
+		<text x="708" y="80" text-anchor="start">p2 = 6</text>
+		<text x="708" y="171" text-anchor="start">106</text>
+		<text x="708" y="321" text-anchor="start">p1 = 256</text>
+		<text x="708" y="345" text-anchor="start" font-weight="bold">y [Pixel]</text>
+	</g>
+	<!-- Datenpunkt -->
+	<path d="M376 332 L376 54 M160 166 L688 166" fill="none" stroke="#888888" stroke-width="1" stroke-dasharray="5 4"/>
+	<circle cx="376" cy="166" r="6" fill="#ffffff" stroke="#0028b4" stroke-width="2.5"/>
+	<g text-anchor="start"><text x="390" y="134" fill="#1c4675" font-weight="bold">QPointF(4, 30)</text>
+	<text x="390" y="153" fill="#7a5400" font-weight="bold">Pixel (206, 106)</text></g>
+</svg>

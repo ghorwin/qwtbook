@@ -207,7 +207,7 @@ setAxisColor(plot, QwtPlot::yRight, humidityCurve->pen().color());
 .Achsenfarben passend zu den Kurven
 image::Styling/PaletteAxes.png[pdfwidth=8cm]
 
-Die Schriftarten der Achsen werden in <<sec:axisScales>> beschrieben.
+Die Schriftarten der Achsen werden in <<sec:axisFonts>> beschrieben.
 
 ### Titel, Fußzeile und Legende
 

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="370" viewBox="0 0 820 370" font-family="Noto Sans, Roboto, sans-serif" font-size="14" text-anchor="middle">
+	<defs><linearGradient id="bar"><stop offset="0" stop-color="#142878"/><stop offset="0.3" stop-color="#00a0c8"/><stop offset="0.6" stop-color="#fae65a"/><stop offset="1" stop-color="#b4001e"/></linearGradient></defs>
+	<rect x="0" y="0" width="820" height="370" fill="#ffffff"/>
+	<path d="M30 14 L30 70 L470 70 L470 14" fill="#fbfbfb" stroke="#b03030" stroke-width="1.5"/>
+	<text x="250.0" y="46" fill="#8a1f1f" font-weight="bold">QwtPlotCanvas</text>
+	<rect x="30" y="70" width="440" height="242" fill="#f1f5fa" stroke="#2f6cb0" stroke-width="1.5"/>
+	<rect x="85" y="102" width="340" height="30" fill="url(#bar)"/>
+	<rect x="85" y="154" width="340" height="4" fill="#000000"/>
+	<g stroke="#000000" stroke-width="4">
+		<line x1="85.0" y1="158" x2="85.0" y2="198"/>
+		<line x1="170.0" y1="158" x2="170.0" y2="198"/>
+		<line x1="255.0" y1="158" x2="255.0" y2="198"/>
+		<line x1="340.0" y1="158" x2="340.0" y2="198"/>
+		<line x1="425.0" y1="158" x2="425.0" y2="198"/>
+		<line x1="127.5" y1="158" x2="127.5" y2="186"/>
+		<line x1="212.5" y1="158" x2="212.5" y2="186"/>
+		<line x1="297.5" y1="158" x2="297.5" y2="186"/>
+		<line x1="382.5" y1="158" x2="382.5" y2="186"/>
+		<line x1="106.25" y1="158" x2="106.25" y2="176"/>
+		<line x1="148.75" y1="158" x2="148.75" y2="176"/>
+		<line x1="191.25" y1="158" x2="191.25" y2="176"/>
+		<line x1="233.75" y1="158" x2="233.75" y2="176"/>
+		<line x1="276.25" y1="158" x2="276.25" y2="176"/>
+		<line x1="318.75" y1="158" x2="318.75" y2="176"/>
+		<line x1="361.25" y1="158" x2="361.25" y2="176"/>
+		<line x1="403.75" y1="158" x2="403.75" y2="176"/>
+	</g>
+	<path d="M85 198 L85 312 M425 198 L425 312" stroke="#2f6cb0" stroke-opacity="0.45" stroke-dasharray="4 4" fill="none"/>
+	<g font-size="24">
+		<text x="85.0" y="243">15</text>
+		<text x="170.0" y="243">20</text>
+		<text x="255.0" y="243">25</text>
+		<text x="340.0" y="243">30</text>
+		<text x="425.0" y="243">35</text>
+	</g>
+	<text x="255.0" y="292" font-size="24" font-weight="bold">Temperatur [°C]</text>
+	<!-- Randabstände -->
+	<g stroke="#2f6cb0" stroke-width="1.5" fill="none">
+		<path d="M30 316 L30 332 M85 316 L85 332 M30 324 L85 324"/>
+		<path d="M425 316 L425 332 M470 316 L470 332 M425 324 L470 324"/>
+	</g>
+	<g fill="#1c4675"><text x="30" y="350" text-anchor="start">startBorderDist()</text><text x="470" y="350" text-anchor="end">endBorderDist()</text></g>
+	<!-- Maße -->
+	<path d="M484 71 L490 71 L490 101 L484 101 M490 86.0 L500 86.0 L524 78  L534 78" fill="none" stroke="#2f6cb0" stroke-width="1.5"/>
+	<text x="540" y="83" text-anchor="start" fill="#1c4675">QwtScaleWidget::setMargin()</text>
+	<path d="M484 103 L490 103 L490 131 L484 131 M490 117.0 L500 117.0 L524 105  L534 105" fill="none" stroke="#2f6cb0" stroke-width="1.5"/>
+	<text x="540" y="110" text-anchor="start" fill="#1c4675">QwtScaleWidget::setColorBarWidth()</text>
+	<path d="M484 133 L490 133 L490 153 L484 153 M490 143.0 L500 143.0 L524 132  L534 132" fill="none" stroke="#2f6cb0" stroke-width="1.5"/>
+	<text x="540" y="137" text-anchor="start" fill="#1c4675">QwtScaleWidget::setSpacing()</text>
+	<path d="M484 155 L490 155 L490 157 L484 157 M490 156.0 L500 156.0 L524 159  L534 159" fill="none" stroke="#3c8a3c" stroke-width="1.5"/>
+	<text x="540" y="164" text-anchor="start" fill="#1f5a1f">QwtScaleDraw::setPenWidthF()</text>
+	<path d="M484 159 L490 159 L490 197 L484 197 M490 178.0 L500 178.0 L524 186  L534 186" fill="none" stroke="#3c8a3c" stroke-width="1.5"/>
+	<text x="540" y="191" text-anchor="start" fill="#1f5a1f">QwtScaleDraw::setTickLength()</text>
+	<path d="M484 199 L490 199 L490 221 L484 221 M490 210.0 L500 210.0 L524 213  L534 213" fill="none" stroke="#3c8a3c" stroke-width="1.5"/>
+	<text x="540" y="218" text-anchor="start" fill="#1f5a1f">QwtScaleDraw::setSpacing()</text>
+	<path d="M484 223 L490 223 L490 247 L484 247 M490 235.0 L500 235.0 L524 240  L534 240" fill="none" stroke="#2f6cb0" stroke-width="1.5"/>
+	<text x="540" y="245" text-anchor="start" fill="#1c4675">QwtScaleWidget::setFont()</text>
+	<path d="M484 249 L490 249 L490 269 L484 269 M490 259.0 L500 259.0 L524 267  L534 267" fill="none" stroke="#2f6cb0" stroke-width="1.5"/>
+	<text x="540" y="272" text-anchor="start" fill="#1c4675">QwtScaleWidget::setSpacing()</text>
+	<path d="M484 271 L490 271 L490 297 L484 297 M490 284.0 L500 284.0 L524 294  L534 294" fill="none" stroke="#2f6cb0" stroke-width="1.5"/>
+	<text x="540" y="299" text-anchor="start" fill="#1c4675">QwtScaleWidget::setTitle()</text>
+</svg>

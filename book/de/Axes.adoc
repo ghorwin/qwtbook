@@ -9,23 +9,501 @@ Und natürlich können die beteiligten Klassen auch abgeleitet und so beliebig m
 
 Die wichtigsten Klassen in Bezug auf die Achsen sind:
 
-- `QwtAxis`
-- `QwtAbstractScaleDraw` und die Spezialisierungen `QwtScaleDraw` und `QwtDateScaleDraw`
-- `QwtScaleEngine` und die Spezialisierungen `QwtLinearScaleEngine` und `QwtLogScaleEngine`
+- `QwtAxis` - Kennungen der vier Achsen. `QwtAxis::XBottom` und `QwtPlot::xBottom` sind gleichbedeutend, ebenso die anderen drei.
+- `QwtScaleMap` - rechnet Plotkoordinaten in Bildschirmpixel um und umgekehrt
+- `QwtScaleEngine` und die Spezialisierungen `QwtLinearScaleEngine`, `QwtLogScaleEngine` und `QwtDateScaleEngine` - berechnen den Wertebereich der Achse und die Lage der Teilstriche
+- `QwtScaleDiv` - enthält das Ergebnis dieser Berechnung, also Wertebereich und Teilstriche
+- `QwtScaleWidget` - das Widget neben der Zeichenfläche, in dem Skala, Achsentitel und Farblegende angezeigt werden
+- `QwtAbstractScaleDraw` und die Spezialisierungen `QwtScaleDraw` und `QwtDateScaleDraw` - zeichnen Achsenlinie, Teilstriche und Zahlen
+
+Alle Diagramme in diesem Kapitel stammen aus dem Beispielprojekt `code/AxesGallery`.
 
 
-## Allgemeine Achsenformatierung
+[[sec:axisCoordinates]]
+## Von Plotkoordinaten zu Bildschirmpixeln
 
+Die Daten eines Diagramms sind in _Plotkoordinaten_ angegeben, z.B. in Stunden und Kilowatt. Gezeichnet wird aber in Pixeln auf der Zeichenfläche. Den Zusammenhang stellen die Achsen her: Jede Achse ordnet ihrem Wertebereich `s1...s2` (_scale_) einen Pixelbereich `p1...p2` (_paint_) zu.
+
+.Umrechnung eines Datenpunkts in Bildschirmpixel, blau: Plotkoordinaten, orange: Pixel
+image::Axes/CoordinateMapping.png[pdfwidth=13cm]
+
+Bei einer linearen Achse ist das eine einfache Interpolation:
+
+----
+p = p1 + (s - s1) * (p2 - p1) / (s2 - s1)
+
+x:   6 + ( 4 - 0) * (506 -   6) / (10 - 0) = 206
+y: 256 + (30 - 0) * (  6 - 256) / (50 - 0) = 106
+----
+
+Pixel werden auf dem Bildschirm von oben nach unten gezählt. Daher ist bei y-Achsen `p1` größer als `p2`, und große y-Werte landen oben.
+
+Nichtlineare Achsen verwenden zusätzlich eine Transformation `T`, bei logarithmischen Achsen z.B. den Logarithmus. In der Formel werden dann `s`, `s1` und `s2` durch `T(s)`, `T(s1)` und `T(s2)` ersetzt (siehe <<sec:axisTransformations>>).
+
+Die beiden Bereiche haben verschiedene Quellen:
+
+- Der Wertebereich `s1...s2` kommt aus der Skalenberechnung (<<sec:axisScales>>). Er ändert sich z.B. beim Zoomen oder bei neuen Daten.
+- Der Pixelbereich `p1...p2` kommt aus dem Layout des Diagramms. Er ändert sich z.B. beim Vergrößern des Fensters.
+
+### Umrechnung im eigenen Quelltext
+
+Für einzelne Werte bietet das `QwtPlot` die Funktionen `transform()` und `invTransform()` an. Wenn man viele Werte umrechnen muss, holt man sich einmalig das `QwtScaleMap`-Objekt der Achse:
+
+[source,cpp]
+----
+// y-Wert 30 in Pixel umrechnen
+double yPixel = plot->transform(QwtPlot::yLeft, 30);
+
+// Mausposition in Plotkoordinaten umrechnen
+double x = plot->invTransform(QwtPlot::xBottom, mousePos.x());
+double y = plot->invTransform(QwtPlot::yLeft, mousePos.y());
+
+// Umrechnung für viele Werte
+const QwtScaleMap xMap = plot->canvasMap(QwtPlot::xBottom);
+for (double value : values)
+	pixels.append(xMap.transform(value));
+----
+
+Die Pixel beziehen sich immer auf die linke obere Ecke der _Zeichenfläche_ (`plot->canvas()`), nicht auf die des `QwtPlot`.
+
+[IMPORTANT]
+====
+Die Umrechnung stimmt erst, wenn das Diagramm seine endgültige Größe hat und die Skalen berechnet sind. Nach `setAxisScale()` liefern `transform()` und `canvasMap()` noch die alten Werte. Der neue Bereich gilt erst nach dem nächsten `replot()`.
+====
+
+### Zwei x- und zwei y-Achsen
+
+Die vier Achsen sind voneinander unabhängig. Jede hat ihren eigenen Wertebereich und damit ihre eigene Umrechnung. Ein `QwtPlot` hat also nicht _ein_ Koordinatensystem, sondern vier mögliche Kombinationen aus je einer x- und einer y-Achse.
+
+Ein Datenpunkt soll aber genau einmal auf dem Bildschirm erscheinen. Dafür braucht man genau eine Umrechnung für x und genau eine für y. Hat die linke y-Achse den Bereich 0...10 kW und die rechte 0...70 kWh, dann liegt der Wert 8 auf der linken Skala weit oben, auf der rechten weit unten. Ohne Zuordnung wäre die Position nicht eindeutig.
+
+Deshalb ist jedes `QwtPlotItem` genau einer x-Achse und genau einer y-Achse zugewiesen. Standardmäßig sind das `xBottom` und `yLeft`. Beim Zeichnen sucht das `QwtPlot` die beiden zugehörigen Umrechnungen heraus und übergibt sie dem Zeichenelement:
+
+[source,cpp]
+----
+virtual void draw(QPainter * painter, const QwtScaleMap & xMap, const QwtScaleMap & yMap,
+				  const QRectF & canvasRect) const = 0;
+----
+
+Das Zeichenelement muss dadurch nichts über die anderen Achsen wissen. In der Praxis hat das einige Konsequenzen:
+
+- Kurven mit verschiedenen Einheiten oder Größenordnungen lassen sich unabhängig voneinander skalieren.
+- Ein Zeichenelement beeinflusst die automatische Skalierung nur bei seinen beiden Achsen.
+- Eine Achse muss nicht sichtbar sein, um zu funktionieren. `setAxisVisible(axis, false)` blendet nur die Skala aus, die Umrechnung bleibt erhalten.
+- Auch das Gitter (`QwtPlotGrid`) ist ein Zeichenelement. Seine Linien liegen also nur auf den Teilstrichen der beiden zugewiesenen Achsen.
+- Eine Achse ohne zugewiesene Zeichenelemente zeigt den voreingestellten Bereich 0...1000.
+
+
+[[sec:axisIntro]]
+## Einführungsbeispiel
+
+Das folgende Diagramm zeigt die Leistung einer Photovoltaikanlage im Tagesverlauf und den aufsummierten Ertrag. Beide Größen teilen sich die Zeitachse, haben aber eigene y-Achsen:
+
+.Diagramm mit zwei unabhängig skalierten y-Achsen
+image::Axes/TwoAxes.png[pdfwidth=11cm]
+
+Neben den Kurven selbst braucht man dafür nur wenige Zeilen:
+
+[source,cpp]
+----
+// Die rechte y-Achse ist standardmäßig ausgeblendet
+plot->setAxisVisible(QwtPlot::yRight, true);
+
+// Achsentitel, bei den y-Achsen in der Farbe der Kurve
+plot->setAxisTitle(QwtPlot::xBottom, QwtText("Uhrzeit [h]"));
+QwtText powerTitle("Leistung [kW]");
+powerTitle.setColor(QColor(200,110,0));
+plot->setAxisTitle(QwtPlot::yLeft, powerTitle);
+QwtText energyTitle("Ertrag [kWh]");
+energyTitle.setColor(QColor(0,90,170));
+plot->setAxisTitle(QwtPlot::yRight, energyTitle);
+
+// x-Achse: fester Bereich 0...24, beschriftete Teilstriche alle 4 Stunden
+plot->setAxisScale(QwtPlot::xBottom, 0, 24, 4);
+
+// Kurven den Achsen zuweisen
+powerCurve->setAxes(QwtPlot::xBottom, QwtPlot::yLeft); // Standard, kann entfallen
+energyCurve->setAxes(QwtPlot::xBottom, QwtPlot::yRight);
+
+// Skalen berechnen und Diagramm zeichnen
+plot->replot();
+----
+
+Die x-Achse hat einen festen Bereich. Bei den beiden y-Achsen ist kein Bereich angegeben, sie passen sich automatisch den Werten ihrer Kurve an.
+
+[TIP]
+====
+Im Beispiel passen die Gitterlinien nur zur linken Achse. Sollen auch die Teilstriche der rechten Achse auf den Gitterlinien liegen, müssen beide Achsen gleich viele Intervalle haben. Das erreicht man mit festen Bereichen, hier z.B. mit je fünf Intervallen:
+
+[source,cpp]
+----
+plot->setAxisScale(QwtPlot::yLeft, 0, 10, 2);
+plot->setAxisScale(QwtPlot::yRight, 0, 75, 15);
+----
+====
 
 
 [[sec:axisScales]]
-## Skalen
+## Berechnung der Achsenskalierung
+
+Die Skalen werden bei jedem `QwtPlot::replot()` neu berechnet, und zwar in der Funktion `QwtPlot::updateAxes()`. Für jede Achse laufen dabei folgende Schritte ab:
+
+1. *Daten:* Das Plot ermittelt den Wertebereich aller Zeichenelemente, die der Achse zugewiesen sind.
+2. *Achsenbereich:* `QwtScaleEngine::autoScale()` rundet diesen Bereich auf "schöne" Grenzen und bestimmt die Schrittweite.
+3. *Teilstriche:* `QwtScaleEngine::divideScale()` berechnet die Lage der Teilstriche. Das Ergebnis ist ein `QwtScaleDiv`.
+4. *Weitergabe:* Das `QwtScaleDiv` geht an das `QwtScaleWidget` der Achse und an Zeichenelemente wie das Gitter.
+
+Wie viele dieser Schritte Qwt übernimmt, hängt davon ab, wie man die Achse konfiguriert:
+
+.Möglichkeiten zum Festlegen der Skalierung
+[cols="5,2,2,2",options="header"]
+|====================
+| Funktion | Achsenbereich | Schrittweite | Teilstriche
+| `setAxisAutoScale(axis)` (Standard) | automatisch | automatisch | automatisch
+| `setAxisScale(axis, min, max)` | vorgegeben | automatisch | automatisch
+| `setAxisScale(axis, min, max, step)` | vorgegeben | vorgegeben | automatisch
+| `setAxisScaleDiv(axis, scaleDiv)` | vorgegeben | - | vorgegeben
+|====================
+
+Die Berechnung selbst übernimmt die _ScaleEngine_ der Achse, standardmäßig eine `QwtLinearScaleEngine` (Header `QwtLinearScaleEngine` bzw. `qwt_scale_engine.h`). Man erhält sie mit `axisScaleEngine()` und ersetzt sie mit `setAxisScaleEngine()`. Dabei wird das Plot Besitzer des neuen Objekts.
+
+### Automatische Skalierung
+
+Im ersten Schritt fragt das Plot alle sichtbaren Zeichenelemente mit dem Attribut `QwtPlotItem::AutoScale` nach ihrem Wertebereich (`boundingRect()`). Bei Kurven, Balken und Spektrogrammen ist das Attribut standardmäßig gesetzt, bei Markern und Gittern nicht. Man kann es für jedes Element ändern:
+
+[source,cpp]
+----
+// Diese Kurve soll den Achsenbereich nicht beeinflussen
+curve->setItemAttribute(QwtPlotItem::AutoScale, false);
+----
+
+Im zweiten Schritt berechnet die ScaleEngine den Achsenbereich. Am Beispiel einer Kurve mit Werten von 12 bis 87 und den Standardeinstellungen:
+
+1. Die Breite des Bereichs wird durch die maximale Anzahl der Intervalle geteilt: 75 / 8 = 9,375.
+2. Das Ergebnis wird auf 1, 2, 5 oder 10 mal eine Zehnerpotenz aufgerundet. Die Schrittweite ist also 10.
+3. Die Grenzen werden auf Vielfache der Schrittweite erweitert: 10...90.
+
+Sind alle Werte gleich, wäre der Bereich 0 breit. In diesem Fall wird er zunächst um 50 % des Werts nach oben und unten erweitert. Beim konstanten Wert 5 erhält man so 2,5...7,5 und nach dem Runden 2...8.
+
+[[sec:autoscaleOptions]]
+### Autoscale-Optionen
+
+Das Runden des Achsenbereichs steuert man mit Attributen der ScaleEngine:
+
+[source,cpp]
+----
+QwtScaleEngine * engine = plot->axisScaleEngine(QwtPlot::yLeft);
+
+// Die Achse soll immer auch den Wert 0 enthalten
+engine->setAttribute(QwtScaleEngine::IncludeReference, true);
+engine->setReference(0); // Standardwert, kann entfallen
+----
+
+.Die gleiche Kurve mit verschiedenen Autoscale-Optionen
+image::Axes/AutoscaleAttributes.png[pdfwidth=15cm]
+
+.Attribute der ScaleEngine und resultierender Achsenbereich für Werte von 12 bis 87
+[cols="3,6,2",options="header"]
+|====================
+| Attribut | Wirkung | Bereich
+| `NoAttribute` | Grenzen sind Vielfache der Schrittweite (Standard) | 10...90
+| `Floating` | Grenzen werden nicht gerundet, sondern entsprechen genau den Daten | 12...87
+| `IncludeReference` | Bereich enthält immer den Referenzwert | 0...100
+| `Symmetric` | Bereich liegt symmetrisch um den Referenzwert | -100...100
+| `Inverted` | Achse läuft in umgekehrter Richtung | 90...10
+|====================
+
+Die Attribute lassen sich kombinieren, z.B. `Floating | Inverted` mit `setAttributes()`. Den Referenzwert für `IncludeReference` und `Symmetric` legt man mit `setReference()` fest.
+
+Mit `setMargins()` hält man zusätzlich Abstand zwischen den Daten und den Enden der Achse. Vor allem zusammen mit `Floating` ist das nützlich, da die Kurve sonst genau an den Achsenenden anstößt:
+
+[source,cpp]
+----
+// Bereich 12...87 wird zu 7...107
+engine->setAttribute(QwtScaleEngine::Floating, true);
+engine->setMargins(5, 20); // unten 5, oben 20
+----
+
+Die Abstände werden in Plotkoordinaten angegeben, bei der `QwtLogScaleEngine` in Dekaden. Ohne `Floating` wird der erweiterte Bereich anschließend noch gerundet.
+
+[NOTE]
+====
+Attribute und Abstände wirken nur bei automatischer Skalierung. Einen festen Bereich verwendet Qwt genau so, wie man ihn angibt. Eine umgekehrte Achse erhält man dann durch Vertauschen der Grenzen, z.B. `setAxisScale(axis, 100, 0)`.
+
+Die Einstellungen gehören zur ScaleEngine. Setzt man mit `setAxisScaleEngine()` eine neue ein, muss man sie dort erneut festlegen.
+====
+
+[[sec:axisTicks]]
+### Teilstriche
+
+Qwt unterscheidet drei Arten von Teilstrichen (`QwtScaleDiv::TickType`):
+
+- `MajorTick` - Hauptteilstriche, nur diese werden beschriftet
+- `MinorTick` - Unterteilung zwischen den Hauptteilstrichen
+- `MediumTick` - ein etwas längerer Strich genau in der Mitte zwischen zwei Hauptteilstrichen, falls die Unterteilung dort einen Strich hat
+
+Wie fein die Achse unterteilt wird, gibt man mit zwei Obergrenzen an:
+
+[source,cpp]
+----
+plot->setAxisMaxMajor(QwtPlot::xBottom, 10); // max. Intervalle zwischen Hauptteilstrichen, Standard 8
+plot->setAxisMaxMinor(QwtPlot::xBottom, 5);  // max. Unterteilungen je Intervall, Standard 5
+----
+
+.Teilstriche einer Achse von 0 bis 100 bei verschiedenen Obergrenzen
+image::Axes/StepSizes.png[pdfwidth=12cm]
+
+Beide Werte sind Obergrenzen und keine genauen Vorgaben, denn die Schrittweite wird immer auf 1, 2, 5 oder 10 mal eine Zehnerpotenz aufgerundet. Bei `maxMajor = 4` ergibt sich im Beispiel rechnerisch die Schrittweite 25. Verwendet wird 50, und es bleiben nur zwei Intervalle übrig. Mit `maxMinor = 0` schaltet man die Unterteilung ab.
+
+Bei automatischer Skalierung wird die Schrittweite vor dem Runden der Grenzen berechnet. Dadurch kann auch einmal ein Intervall mehr entstehen als angegeben.
+
+Das Ergebnis der Berechnung kann man nach dem `replot()` abfragen:
+
+[source,cpp]
+----
+const QwtInterval range = plot->axisInterval(QwtPlot::xBottom);
+const QList<double> ticks = plot->axisScaleDiv(QwtPlot::xBottom).ticks(QwtScaleDiv::MajorTick);
+----
+
+### Feste Achsenbereiche
+
+Mit `setAxisScale()` gibt man den Bereich selbst vor. Die Grenzen werden dabei nicht gerundet und die Teilstriche liegen trotzdem auf Vielfachen der Schrittweite. Eine Achse von 3 bis 47 hat also beschriftete Teilstriche bei 10, 20, 30 und 40, aber keine an den Enden.
+
+Braucht man Teilstriche an ganz bestimmten Stellen, übergibt man ein eigenes `QwtScaleDiv`:
+
+[source,cpp]
+----
+// Nur diese Werte sollen an der Achse stehen
+const QList<double> majorTicks = {0, 18, 25, 40};
+const QList<double> mediumTicks, minorTicks; // keine weiteren Teilstriche
+plot->setAxisScaleDiv(QwtPlot::yLeft, QwtScaleDiv(0, 40, minorTicks, mediumTicks, majorTicks));
+----
+
+Beide Funktionen schalten die automatische Skalierung der Achse ab. Mit `setAxisAutoScale(axis, true)` schaltet man sie wieder ein.
+
+[NOTE]
+====
+`QwtPlotZoomer`, `QwtPlotPanner` und `QwtPlotMagnifier` verwenden ebenfalls `setAxisScale()`. Nach dem Zoomen oder Verschieben passt sich die Achse daher nicht mehr automatisch an neue Daten an (siehe auch <<sec:zoomer>>).
+====
+
+[CAUTION]
+====
+Mit `setAxisAutoScale(axis, false)` allein kann man den aktuellen Bereich nicht zuverlässig einfrieren. Zunächst bleibt er zwar erhalten. Sobald man aber z.B. `setAxisMaxMajor()` aufruft, berechnet Qwt die Skala aus den zuletzt mit `setAxisScale()` gesetzten Grenzen neu. Gab es keinen solchen Aufruf, springt die Achse auf 0...1000.
+
+Besser setzt man den aktuellen Bereich ausdrücklich:
+
+[source,cpp]
+----
+const QwtInterval range = plot->axisInterval(QwtPlot::yLeft);
+plot->setAxisScale(QwtPlot::yLeft, range.minValue(), range.maxValue());
+----
+====
+
+### Achsen koppeln
+
+Manchmal soll die zweite Achse die gleichen Daten in einer anderen Einheit zeigen, z.B. links °C und rechts °F. Dafür braucht man keine zweite Kurve. Es reicht, den Bereich der rechten Achse nachzuführen, wenn sich die linke ändert. Dazu sendet das `QwtScaleWidget` das Signal `scaleDivChanged()`:
+
+[source,cpp]
+----
+plot->setAxisVisible(QwtPlot::yRight, true);
+QObject::connect(plot->axisWidget(QwtPlot::yLeft), &QwtScaleWidget::scaleDivChanged, plot, [plot]() {
+	const QwtInterval celsius = plot->axisInterval(QwtPlot::yLeft);
+	plot->setAxisScale(QwtPlot::yRight, celsius.minValue()*1.8 + 32, celsius.maxValue()*1.8 + 32);
+});
+----
+
+Das funktioniert auch beim Zoomen, allerdings nur bei linearen Zusammenhängen zwischen beiden Einheiten.
+
+[[sec:axisTransformations]]
+### Logarithmische Achsen und andere Transformationen
+
+Eine ScaleEngine berechnet nicht nur die Teilstriche, sondern liefert auch die Transformation für die Umrechnung in Pixel. Im folgenden Bild sind zwei Kurven mit verschiedenen Transformationen der y-Achse dargestellt. Eine Exponentialfunktion (blau) wird auf der logarithmischen Achse zur Geraden, eine quadratische Funktion (rot) auf der Wurzelachse:
+
+.Gleiche Daten mit linearer, logarithmischer und Wurzelskalierung der y-Achse
+image::Axes/Transformations.png[pdfwidth=16cm]
+
+Für logarithmische Achsen gibt es die `QwtLogScaleEngine`. Die Hauptteilstriche liegen dann auf Zehnerpotenzen:
+
+[source,cpp]
+----
+plot->setAxisScaleEngine(QwtPlot::yLeft, new QwtLogScaleEngine); // Plot wird Besitzer
+plot->setAxisMaxMinor(QwtPlot::yLeft, 10); // Teilstriche bei 2,3,4...9 statt nur bei 2,4,6,8
+----
+
+Umfasst der Achsenbereich weniger als eine Dekade, werden die Teilstriche wie bei einer linearen Achse verteilt. Die Umrechnung bleibt aber logarithmisch.
+
+[CAUTION]
+====
+Logarithmische Achsen können nur positive Werte darstellen. Die automatische Skalierung funktioniert, solange alle Werte größer als 0 sind. Enthält eine Kurve aber einen Wert kleiner oder gleich 0, beginnt die Achse bei 10^-150^, und von den eigentlichen Daten ist nichts mehr zu erkennen. In diesem Fall entfernt man solche Werte aus den Daten oder gibt den Bereich mit `setAxisScale()` vor.
+====
+
+Andere Skalierungen erhält man, indem man der `QwtLinearScaleEngine` eine Transformation übergibt. Mitgeliefert wird die `QwtPowerTransform`, hier für eine Wurzelskalierung:
+
+[source,cpp]
+----
+QwtLinearScaleEngine * sqrtEngine = new QwtLinearScaleEngine;
+sqrtEngine->setTransformation(new QwtPowerTransform(2)); // ScaleEngine wird Besitzer
+plot->setAxisScaleEngine(QwtPlot::yLeft, sqrtEngine);
+----
+
+Für eine eigene Transformation leitet man `QwtTransform` ab und implementiert `transform()`, die Umkehrfunktion `invTransform()` und `copy()`. Sollen auch die Teilstriche nach eigenen Regeln berechnet werden, leitet man zusätzlich eine ScaleEngine ab und überschreibt `autoScale()` und `divideScale()`.
+
+[[sec:axisDate]]
+### Zeitachsen
+
+Für Datum und Uhrzeit braucht man zwei Klassen: Die `QwtDateScaleEngine` legt die Teilstriche auf volle Stunden, Tage, Monate usw., und das `QwtDateScaleDraw` beschriftet sie passend.
+
+[source,cpp]
+----
+// x-Werte in Millisekunden seit dem 1.1.1970 (UTC)
+double x = QwtDate::toDouble(QDateTime(QDate(2026,3,1), QTime(12,0)));
+
+plot->setAxisScaleEngine(QwtPlot::xBottom, new QwtDateScaleEngine(Qt::LocalTime));
+
+QwtDateScaleDraw * dateDraw = new QwtDateScaleDraw(Qt::LocalTime);
+dateDraw->setDateFormat(QwtDate::Hour, "hh:mm\ndd.MM.");
+dateDraw->setDateFormat(QwtDate::Day, "ddd\ndd.MM.");
+plot->setAxisScaleDraw(QwtPlot::xBottom, dateDraw);
+----
+
+.Zeitachse mit angepasstem Datumsformat
+image::Axes/DateScale.png[pdfwidth=12cm]
+
+Das Format hängt davon ab, wie genau die Teilstriche liegen. Im Beispiel liegen sie im Abstand von 12 Stunden, daher gilt das Format für `QwtDate::Hour`. Zoomt man heraus, bis alle Hauptteilstriche auf Tagesgrenzen liegen, wird das Format für `QwtDate::Day` verwendet. Man sollte also alle Formate anpassen, die beim Zoomen vorkommen können.
+
+Beide Klassen sollten die gleiche Zeitzone verwenden (hier `Qt::LocalTime`). Sonst stehen die Teilstriche z.B. auf 01:00 statt auf 00:00 Uhr.
 
 
+[[sec:axisDrawing]]
+## Zeichnen der Skalen
 
+Für die Anzeige einer Skala sind zwei Objekte zuständig:
+
+- Das `QwtScaleWidget` ist ein normales Qt-Widget neben der Zeichenfläche. Es kümmert sich um das Layout und zeichnet den Achsentitel und die Farblegende.
+- Das `QwtScaleDraw` gehört zum Widget und zeichnet die eigentliche Skala: Achsenlinie (_Backbone_), Teilstriche (_Ticks_) und Zahlen (_Labels_).
+
+[source,cpp]
+----
+QwtScaleWidget * scaleWidget = plot->axisWidget(QwtPlot::yLeft);
+QwtScaleDraw * scaleDraw = plot->axisScaleDraw(QwtPlot::yLeft); // oder scaleWidget->scaleDraw()
+----
+
+Farben legt man über die Palette oder ein Stylesheet fest, siehe <<sec:styling>>.
+
+[[sec:axisSpacing]]
+### Aufbau und Abstände
+
+Das folgende Bild zeigt den Aufbau einer unteren Achse mit eingeschalteter Farblegende. Bei den anderen Achsen ist die Reihenfolge von der Zeichenfläche nach außen die gleiche.
+
+.Aufbau eines QwtScaleWidget und Funktionen zum Anpassen der Größen (blau: QwtScaleWidget, grün: QwtScaleDraw)
+image::Axes/ScaleGeometry.png[pdfwidth=15cm]
+
+.Größen und Abstände einer Skala in Pixeln
+[cols="5,2,6",options="header"]
+|====================
+| Funktion | Standard | Bedeutung
+| `QwtScaleWidget::setMargin()` | 2 | Abstand der Skala von der Zeichenfläche
+| `QwtScaleWidget::setColorBarWidth()` | 10 | Breite des Farbbalkens, falls eingeschaltet
+| `QwtScaleWidget::setSpacing()` | 2 | Abstand zwischen Farbbalken und Skala sowie zwischen Zahlen und Titel
+| `QwtScaleDraw::setPenWidthF()` | 0 | Breite von Achsenlinie und Teilstrichen, 0 = immer ein Pixel
+| `QwtScaleDraw::setTickLength()` | 4, 6, 8 | Länge der Teilstriche (Minor, Medium, Major)
+| `QwtScaleDraw::setSpacing()` | 4 | Abstand zwischen Teilstrichen und Zahlen
+|====================
+
+Die Funktion `setSpacing()` gibt es also zweimal mit unterschiedlicher Bedeutung.
+
+Die Zahlen an den Enden der Skala ragen über die Achsenlinie hinaus. Den Platz dafür (`startBorderDist()` und `endBorderDist()`) berechnet Qwt selbst. Mit `setMinBorderDist()` kann man einen Mindestwert vorgeben. Den Abstand der Achsentitel zum Rand des Diagramms legt man dagegen beim `QwtPlot` mit `setContentsMargins()` fest.
+
+[IMPORTANT]
+====
+Das `QwtScaleDraw` kennt sein Widget nicht. Ändert man seine Eigenschaften, wenn das Diagramm bereits angezeigt wird, muss man das Layout selbst aktualisieren. Ein `replot()` reicht dafür nicht aus:
+
+[source,cpp]
+----
+plot->axisScaleDraw(QwtPlot::yLeft)->setTickLength(QwtScaleDiv::MajorTick, 12);
+plot->updateLayout();                          // Platzbedarf neu berechnen
+plot->axisWidget(QwtPlot::yLeft)->update();    // neu zeichnen, auch bei gleicher Größe
+----
+====
+
+### Linien, Teilstriche und Zahlen anpassen
+
+Das Aussehen der Skala selbst stellt man am `QwtScaleDraw` ein. Das folgende Bild zeigt einige Möglichkeiten:
+
+.Verschiedene Darstellungen einer Skala
+image::Axes/ScaleDrawVariants.png[pdfwidth=12cm]
+
+Die zweite Skala im Bild hat dickere Linien, andere Strichlängen und mehr Abstand zu den Zahlen:
+
+[source,cpp]
+----
+QwtScaleDraw * scaleDraw = plot->axisScaleDraw(QwtPlot::xBottom);
+scaleDraw->setPenWidthF(2);
+scaleDraw->setTickLength(QwtScaleDiv::MajorTick, 14);
+scaleDraw->setTickLength(QwtScaleDiv::MediumTick, 8);
+scaleDraw->setTickLength(QwtScaleDiv::MinorTick, 3);
+scaleDraw->setSpacing(8);
+----
+
+Achsenlinie, Teilstriche und Zahlen lassen sich einzeln abschalten. Bei der dritten Skala sind nur noch die Zahlen übrig:
+
+[source,cpp]
+----
+scaleDraw->enableComponent(QwtAbstractScaleDraw::Backbone, false);
+scaleDraw->enableComponent(QwtAbstractScaleDraw::Ticks, false);
+----
+
+Lange Beschriftungen kann man drehen, wie bei der vierten Skala. Meist muss man dann auch die Ausrichtung anpassen. Sie gibt an, auf welcher Seite des Teilstrichs der Text liegt, und zwar bezogen auf die gedrehte Textrichtung:
+
+[source,cpp]
+----
+// Text schräg nach oben, das Textende liegt am Teilstrich
+plot->setAxisLabelRotation(QwtPlot::xBottom, -45);
+plot->setAxisLabelAlignment(QwtPlot::xBottom, Qt::AlignLeft | Qt::AlignVCenter);
+----
+
+[[sec:axisLabels]]
+### Eigene Beschriftung
+
+Die Zahlen an der Achse erzeugt die virtuelle Funktion `QwtScaleDraw::label()`. Sie wandelt den Wert mit den Standardeinstellungen von `QLocale` in Text um. Bei deutscher Ländereinstellung erhält man daher Dezimalkommas und Tausenderpunkte, und ab einer Million die Exponentialschreibweise.
+
+Für ein anderes Format überschreibt man diese Funktion. Die fünfte Skala im Bild verwendet Einheiten:
+
+[source,cpp]
+----
+class PowerScaleDraw : public QwtScaleDraw {
+public:
+	QwtText label(double value) const override {
+		const QLocale locale;
+		if (std::fabs(value) >= 1e6)
+			return locale.toString(value/1e6) + " MW";
+		if (std::fabs(value) >= 1e3)
+			return locale.toString(value/1e3) + " kW";
+		return locale.toString(value) + " W";
+	}
+};
+----
+
+[source,cpp]
+----
+plot->setAxisScaleDraw(QwtPlot::yLeft, new PowerScaleDraw); // Widget wird Besitzer
+----
+
+Auf die gleiche Weise kann man Zahlen durch Texte ersetzen, wie bei den Balkendiagrammen in <<sec:barPlots>>. Möchte man auch die Linien anders zeichnen, überschreibt man `drawBackbone()`, `drawTick()` oder `drawLabel()`.
+
+[IMPORTANT]
+====
+`setAxisScaleDraw()` übernimmt vom alten Objekt nur Lage, Teilstriche und Transformation. Strichlängen, Abstände, Linienbreite, Drehung und abgeschaltete Komponenten gehen verloren. Man setzt also zuerst das neue `QwtScaleDraw` ein und konfiguriert es danach.
+
+Außerdem speichert das `QwtScaleDraw` die erzeugten Texte, bis sich die Teilstriche ändern. Hängt das Ergebnis von `label()` noch von anderen Daten ab, muss man bei deren Änderung `invalidateCache()` aufrufen.
+====
+
+[[sec:axisFonts]]
 ### Fonts
 
 Für das Zeichnen der Skalenbeschriftung (Zahlen) und des Titels werden unterschiedliche Fonts verwendet.
+
+Voreingestellt sind im `QwtPlot` für die Zahlen 10pt und für den Titel 12pt fett, jeweils in der Schriftart des Plots.
 
 Den Font für die Skalen muss man für jede sichtbare Skala individuell setzen, mit
 
@@ -74,5 +552,114 @@ Aber Vorsicht: diese sehr ähnlich aussehenden Aufrufe führen _nicht_ zum gleic
 Bei der 2. Variante wird ein nagelneues `QwtText`-Objekt ohne gesetzte Zeichenattribute verwendet, und als solches wird zum Zeichnen auf den Font des übergeordneten Widgets zurückgegriffen. Somit wird der gleiche Font wie für die Achsenskalenbeschriftungen benutzt.
 ====
 
+### Skalen und Zeichenfläche ausrichten
+
+Standardmäßig ist die Zeichenfläche an jeder Seite etwas größer als die Skalen. Kurven und Symbole am Rand des Achsenbereichs werden dadurch nicht abgeschnitten. Den Abstand legt man im Layout des Plots mit `setCanvasMargin()` fest (Standard sind 4 Pixel). Sollen die Skalen genau an den Ecken der Zeichenfläche enden, richtet man die Zeichenfläche an den Skalen aus:
+
+[source,cpp]
+----
+plot->plotLayout()->setAlignCanvasToScales(true);
+----
+
+.Zeichenfläche mit Abstand zu den Skalenenden (links) und an den Skalen ausgerichtet (rechts)
+image::Axes/CanvasAlignment.png[pdfwidth=14cm]
+
+Mit `setAlignCanvasToScale(axis, true)` geht das auch für einzelne Seiten. Das Argument bezeichnet dabei die Seite der Zeichenfläche: Mit `QwtPlot::yLeft` beginnen die _x-Achsen_ genau am linken Rand. Bei ausgerichteten Seiten hat `setCanvasMargin()` keine Wirkung.
+
+### Breite der Achsen festhalten
+
+Wie viel Platz eine y-Achse braucht, hängt von der Länge ihrer Zahlen ab. Das führt zu zwei typischen Problemen: Beim Zoomen oder bei laufend neuen Daten springt die Zeichenfläche hin und her, und bei mehreren Diagrammen untereinander liegen die x-Achsen nicht genau übereinander. In beiden Fällen hilft eine Mindestbreite für die Skala:
+
+[source,cpp]
+----
+// y-Achsen aller Diagramme auf die gleiche Breite bringen
+double maxExtent = 0;
+for (QwtPlot * p : plots) {
+	QwtScaleWidget * scaleWidget = p->axisWidget(QwtPlot::yLeft);
+	scaleWidget->scaleDraw()->setMinimumExtent(0); // alten Wert zurücksetzen
+	maxExtent = qMax(maxExtent, scaleWidget->scaleDraw()->extent(scaleWidget->font()));
+}
+for (QwtPlot * p : plots) {
+	p->axisScaleDraw(QwtPlot::yLeft)->setMinimumExtent(maxExtent);
+	p->updateLayout();
+}
+----
+
+[TIP]
+====
+Eine Skala kann auch _innerhalb_ der Zeichenfläche liegen, z.B. als Achsenkreuz durch den Nullpunkt. Dafür gibt es das Zeichenelement `QwtPlotScaleItem`, das ebenfalls ein `QwtScaleDraw` verwendet:
+
+[source,cpp]
+----
+QwtPlotScaleItem * xScale = new QwtPlotScaleItem(QwtScaleDraw::BottomScale, 0.0); // bei y = 0
+xScale->attach(plot);
+----
+====
 
 
+[[sec:axisColorBar]]
+## Farblegende für Farbverlaufsdiagramme
+
+Bei Farbverlaufsdiagrammen (siehe <<sec:spectrograms>>) steht die Farbe für einen dritten Wert z. Welche Farbe zu welchem Wert gehört, zeigt eine Farblegende. In Qwt ist das eine normale Achse, bei der das `QwtScaleWidget` zusätzlich einen Farbbalken zeichnet:
+
+.Farblegende an der rechten Achse (links) und an der oberen Achse (rechts)
+image::Axes/ColorBar.png[pdfwidth=16cm]
+
+Man nimmt dafür eine Achse, der kein Zeichenelement zugewiesen ist, meist `yRight`. Denn sie zeigt keine x- oder y-Koordinaten, sondern z-Werte, und dient nur der Anzeige.
+
+[source,cpp]
+----
+// Wertebereich der Farben
+const QwtInterval zInterval = spectro->data()->interval(Qt::ZAxis);
+
+// Achse einblenden und auf den Wertebereich der Farben einstellen
+plot->setAxisVisible(QwtPlot::yRight, true);
+plot->setAxisScale(QwtPlot::yRight, zInterval.minValue(), zInterval.maxValue());
+plot->setAxisTitle(QwtPlot::yRight, QwtText("Temperatur [°C]"));
+
+// Farbbalken einschalten und konfigurieren
+QwtScaleWidget * colorScale = plot->axisWidget(QwtPlot::yRight);
+colorScale->setColorBarEnabled(true);
+colorScale->setColorBarWidth(16);
+colorScale->setColorMap(zInterval, createColorMap()); // Widget wird Besitzer der Farbtabelle
+
+// Farbbalken und Zeichenfläche sollen gleich hoch sein
+plot->plotLayout()->setAlignCanvasToScales(true);
+----
+
+Diagramm und Farbbalken sind in Qwt nicht miteinander verbunden. Man muss also selbst dafür sorgen, dass beide zusammenpassen. Der z-Wertebereich taucht dabei an drei Stellen auf:
+
+- in den Rasterdaten, `QwtRasterData::interval(Qt::ZAxis)`: danach färbt das Spektrogramm die Pixel,
+- im ersten Argument von `QwtScaleWidget::setColorMap()`: danach färbt das Widget den Farbbalken,
+- in `setAxisScale()`: danach werden Zahlen und Teilstriche gezeichnet.
+
+Die ersten beiden müssen übereinstimmen, sonst zeigt die Legende falsche Farben. Den Achsenbereich muss man fest vorgeben: Da der Achse kein Zeichenelement zugewiesen ist, würde sie sonst 0...1000 anzeigen. Ist der Achsenbereich größer als der Farbbereich, wird der Farbbalken an den Enden mit der ersten bzw. letzten Farbe aufgefüllt.
+
+[IMPORTANT]
+====
+Spektrogramm und `QwtScaleWidget` löschen jeweils ihre Farbtabelle. Man darf daher nicht dasselbe `QwtColorMap`-Objekt an beide übergeben, sondern erstellt zwei gleiche Objekte. Am einfachsten geht das mit einer kleinen Funktion:
+
+[source,cpp]
+----
+QwtColorMap * createColorMap() {
+	QwtLinearColorMap * colorMap = new QwtLinearColorMap(QColor(20,40,120), QColor(180,0,30));
+	colorMap->addColorStop(0.3, QColor(0,160,200));
+	colorMap->addColorStop(0.6, QColor(250,230,90));
+	return colorMap;
+}
+----
+====
+
+Ändert sich der Wertebereich der Daten, muss man auch die Farblegende aktualisieren:
+
+[source,cpp]
+----
+void updateColorAxis(QwtPlot * plot, const QwtPlotSpectrogram * spectro) {
+	const QwtInterval zInterval = spectro->data()->interval(Qt::ZAxis);
+	plot->setAxisScale(QwtPlot::yRight, zInterval.minValue(), zInterval.maxValue());
+	plot->axisWidget(QwtPlot::yRight)->setColorMap(zInterval, createColorMap());
+	plot->replot();
+}
+----
+
+Abstände, Zahlenformat und Fonts passt man wie bei jeder anderen Achse an (siehe <<sec:axisDrawing>>). Für eine waagerechte Farblegende, wie rechts im Bild, ersetzt man einfach `yRight` durch `xTop`.

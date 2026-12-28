@@ -9,23 +9,501 @@ And of course the classes involved can also be derived and thus modified/changed
 
 The most important classes with respect to the axes are:
 
-- `QwtAxis`
-- `QwtAbstractScaleDraw` and the specializations `QwtScaleDraw` and `QwtDateScaleDraw`
-- `QwtScaleEngine` and the specializations `QwtLinearScaleEngine` and `QwtLogScaleEngine`
+- `QwtAxis` - identifiers of the four axes. `QwtAxis::XBottom` and `QwtPlot::xBottom` are equivalent, and so are the other three.
+- `QwtScaleMap` - converts plot coordinates to screen pixels and vice versa
+- `QwtScaleEngine` and the specializations `QwtLinearScaleEngine`, `QwtLogScaleEngine` and `QwtDateScaleEngine` - calculate the value range of the axis and the positions of the ticks
+- `QwtScaleDiv` - holds the result of this calculation, i.e. value range and ticks
+- `QwtScaleWidget` - the widget next to the canvas that shows scale, axis title and color bar
+- `QwtAbstractScaleDraw` and the specializations `QwtScaleDraw` and `QwtDateScaleDraw` - draw axis line, ticks and numbers
+
+All diagrams in this chapter are taken from the example project `code/AxesGallery`.
 
 
-## General axis formatting
+[[sec:axisCoordinates]]
+## From plot coordinates to screen pixels
 
+The data of a diagram is given in _plot coordinates_, e.g. in hours and kilowatts. Drawing, however, is done in pixels on the canvas. The axes provide the link between the two: each axis maps its value range `s1...s2` (_scale_) to a pixel range `p1...p2` (_paint_).
+
+.Conversion of a data point to screen pixels, blue: plot coordinates, orange: pixels
+image::Axes/CoordinateMapping.png[pdfwidth=13cm]
+
+For a linear axis this is a simple interpolation:
+
+----
+p = p1 + (s - s1) * (p2 - p1) / (s2 - s1)
+
+x:   6 + ( 4 - 0) * (506 -   6) / (10 - 0) = 206
+y: 256 + (30 - 0) * (  6 - 256) / (50 - 0) = 106
+----
+
+On screen, pixels are counted from top to bottom. Therefore `p1` is larger than `p2` for y axes, and large y values end up at the top.
+
+Nonlinear axes additionally use a transformation `T`, e.g. the logarithm for logarithmic axes. In the formula, `s`, `s1` and `s2` are then replaced by `T(s)`, `T(s1)` and `T(s2)` (see <<sec:axisTransformations>>).
+
+The two ranges have different sources:
+
+- The value range `s1...s2` comes from the scale calculation (<<sec:axisScales>>). It changes, for example, when zooming or when there is new data.
+- The pixel range `p1...p2` comes from the layout of the diagram. It changes, for example, when the window is enlarged.
+
+### Conversion in your own code
+
+For individual values, `QwtPlot` provides the functions `transform()` and `invTransform()`. If you need to convert many values, fetch the `QwtScaleMap` object of the axis once:
+
+[source,cpp]
+----
+// convert the y value 30 to pixels
+double yPixel = plot->transform(QwtPlot::yLeft, 30);
+
+// convert the mouse position to plot coordinates
+double x = plot->invTransform(QwtPlot::xBottom, mousePos.x());
+double y = plot->invTransform(QwtPlot::yLeft, mousePos.y());
+
+// conversion of many values
+const QwtScaleMap xMap = plot->canvasMap(QwtPlot::xBottom);
+for (double value : values)
+	pixels.append(xMap.transform(value));
+----
+
+The pixels always refer to the top left corner of the _canvas_ (`plot->canvas()`), not to that of the `QwtPlot`.
+
+[IMPORTANT]
+====
+The conversion is only correct once the diagram has its final size and the scales have been calculated. After `setAxisScale()`, `transform()` and `canvasMap()` still return the old values. The new range only applies after the next `replot()`.
+====
+
+### Two x axes and two y axes
+
+The four axes are independent of each other. Each has its own value range and thus its own conversion. So a `QwtPlot` does not have _one_ coordinate system, but four possible combinations of one x axis and one y axis.
+
+A data point, however, should appear on the screen exactly once. This requires exactly one conversion for x and exactly one for y. If the left y axis covers 0...10 kW and the right one 0...70 kWh, the value 8 is near the top on the left scale, but near the bottom on the right one. Without an assignment, the position would be ambiguous.
+
+This is why each `QwtPlotItem` is assigned to exactly one x axis and exactly one y axis. By default these are `xBottom` and `yLeft`. When drawing, `QwtPlot` looks up the two corresponding conversions and passes them to the plot item:
+
+[source,cpp]
+----
+virtual void draw(QPainter * painter, const QwtScaleMap & xMap, const QwtScaleMap & yMap,
+				  const QRectF & canvasRect) const = 0;
+----
+
+The plot item therefore does not need to know anything about the other axes. In practice this has several consequences:
+
+- Curves with different units or orders of magnitude can be scaled independently of each other.
+- A plot item only affects the automatic scaling of its own two axes.
+- An axis does not have to be visible in order to work. `setAxisVisible(axis, false)` only hides the scale, the conversion remains available.
+- The grid (`QwtPlotGrid`) is a plot item as well. Its lines are thus only located at the ticks of the two assigned axes.
+- An axis without any assigned plot items shows the default range 0...1000.
+
+
+[[sec:axisIntro]]
+## Introductory example
+
+The following diagram shows the power of a photovoltaic system over the course of a day and the accumulated yield. Both quantities share the time axis, but have their own y axes:
+
+.Diagram with two independently scaled y axes
+image::Axes/TwoAxes.png[pdfwidth=11cm]
+
+Apart from the curves themselves, this takes only a few lines of code:
+
+[source,cpp]
+----
+// The right y axis is hidden by default
+plot->setAxisVisible(QwtPlot::yRight, true);
+
+// Axis titles, for the y axes in the color of the curve
+plot->setAxisTitle(QwtPlot::xBottom, QwtText("Time [h]"));
+QwtText powerTitle("Power [kW]");
+powerTitle.setColor(QColor(200,110,0));
+plot->setAxisTitle(QwtPlot::yLeft, powerTitle);
+QwtText energyTitle("Yield [kWh]");
+energyTitle.setColor(QColor(0,90,170));
+plot->setAxisTitle(QwtPlot::yRight, energyTitle);
+
+// x axis: fixed range 0...24, labeled ticks every 4 hours
+plot->setAxisScale(QwtPlot::xBottom, 0, 24, 4);
+
+// Assign the curves to the axes
+powerCurve->setAxes(QwtPlot::xBottom, QwtPlot::yLeft); // default, can be omitted
+energyCurve->setAxes(QwtPlot::xBottom, QwtPlot::yRight);
+
+// Calculate the scales and draw the diagram
+plot->replot();
+----
+
+The x axis has a fixed range. No range is given for the two y axes, so they automatically adapt to the values of their curve.
+
+[TIP]
+====
+In the example, the grid lines only match the left axis. If the ticks of the right axis are to be located on the grid lines as well, both axes need the same number of intervals. You can achieve this with fixed ranges, here for example with five intervals each:
+
+[source,cpp]
+----
+plot->setAxisScale(QwtPlot::yLeft, 0, 10, 2);
+plot->setAxisScale(QwtPlot::yRight, 0, 75, 15);
+----
+====
 
 
 [[sec:axisScales]]
-## Scales
+## Calculation of the axis scales
+
+The scales are recalculated with each `QwtPlot::replot()`, in the function `QwtPlot::updateAxes()`. The following steps are performed for each axis:
+
+1. *Data:* The plot determines the value range of all plot items assigned to the axis.
+2. *Axis range:* `QwtScaleEngine::autoScale()` rounds this range to "nice" limits and determines the step size.
+3. *Ticks:* `QwtScaleEngine::divideScale()` calculates the positions of the ticks. The result is a `QwtScaleDiv`.
+4. *Distribution:* The `QwtScaleDiv` is passed to the `QwtScaleWidget` of the axis and to plot items such as the grid.
+
+How many of these steps are done by Qwt depends on how you configure the axis:
+
+.Ways to define the scale
+[cols="5,2,2,2",options="header"]
+|====================
+| Function | Axis range | Step size | Ticks
+| `setAxisAutoScale(axis)` (default) | automatic | automatic | automatic
+| `setAxisScale(axis, min, max)` | given | automatic | automatic
+| `setAxisScale(axis, min, max, step)` | given | given | automatic
+| `setAxisScaleDiv(axis, scaleDiv)` | given | - | given
+|====================
+
+The calculation itself is done by the _scale engine_ of the axis, by default a `QwtLinearScaleEngine` (header `QwtLinearScaleEngine` or `qwt_scale_engine.h`). You get it with `axisScaleEngine()` and replace it with `setAxisScaleEngine()`. In the latter case the plot takes ownership of the new object.
+
+### Automatic scaling
+
+In the first step, the plot asks all visible plot items with the attribute `QwtPlotItem::AutoScale` for their value range (`boundingRect()`). For curves, bars and spectrograms the attribute is set by default, for markers and grids it is not. You can change it for each item:
+
+[source,cpp]
+----
+// This curve shall not affect the axis range
+curve->setItemAttribute(QwtPlotItem::AutoScale, false);
+----
+
+In the second step, the scale engine calculates the axis range. Taking a curve with values from 12 to 87 and the default settings as an example:
+
+1. The width of the range is divided by the maximum number of intervals: 75 / 8 = 9.375.
+2. The result is rounded up to 1, 2, 5 or 10 times a power of ten. So the step size is 10.
+3. The limits are extended to multiples of the step size: 10...90.
+
+If all values are equal, the range would have a width of 0. In this case it is first extended upwards and downwards by 50 % of the value. For the constant value 5 you thus get 2.5...7.5, and 2...8 after rounding.
+
+[[sec:autoscaleOptions]]
+### Autoscale options
+
+The rounding of the axis range is controlled by attributes of the scale engine:
+
+[source,cpp]
+----
+QwtScaleEngine * engine = plot->axisScaleEngine(QwtPlot::yLeft);
+
+// The axis shall always include the value 0
+engine->setAttribute(QwtScaleEngine::IncludeReference, true);
+engine->setReference(0); // default value, can be omitted
+----
+
+.The same curve with different autoscale options
+image::Axes/AutoscaleAttributes.png[pdfwidth=15cm]
+
+.Attributes of the scale engine and resulting axis range for values from 12 to 87
+[cols="3,6,2",options="header"]
+|====================
+| Attribute | Effect | Range
+| `NoAttribute` | Limits are multiples of the step size (default) | 10...90
+| `Floating` | Limits are not rounded, but match the data exactly | 12...87
+| `IncludeReference` | Range always includes the reference value | 0...100
+| `Symmetric` | Range is symmetric around the reference value | -100...100
+| `Inverted` | Axis runs in the opposite direction | 90...10
+|====================
+
+The attributes can be combined, e.g. `Floating | Inverted` with `setAttributes()`. The reference value for `IncludeReference` and `Symmetric` is set with `setReference()`.
+
+With `setMargins()` you can additionally keep some distance between the data and the ends of the axis. This is particularly useful together with `Floating`, since otherwise the curve touches the ends of the axis:
+
+[source,cpp]
+----
+// Range 12...87 becomes 7...107
+engine->setAttribute(QwtScaleEngine::Floating, true);
+engine->setMargins(5, 20); // 5 at the bottom, 20 at the top
+----
+
+The margins are given in plot coordinates, for the `QwtLogScaleEngine` in decades. Without `Floating`, the extended range is subsequently rounded.
+
+[NOTE]
+====
+Attributes and margins only have an effect with automatic scaling. A fixed range is used by Qwt exactly as given. You then get an inverted axis by swapping the limits, e.g. `setAxisScale(axis, 100, 0)`.
+
+The settings belong to the scale engine. If you install a new one with `setAxisScaleEngine()`, you have to set them again there.
+====
+
+[[sec:axisTicks]]
+### Ticks
+
+Qwt distinguishes three types of ticks (`QwtScaleDiv::TickType`):
+
+- `MajorTick` - main ticks, only these are labeled
+- `MinorTick` - subdivision between the main ticks
+- `MediumTick` - a slightly longer tick exactly halfway between two main ticks, if the subdivision has a tick there
+
+How finely the axis is divided is specified with two upper limits:
+
+[source,cpp]
+----
+plot->setAxisMaxMajor(QwtPlot::xBottom, 10); // max. intervals between main ticks, default 8
+plot->setAxisMaxMinor(QwtPlot::xBottom, 5);  // max. subdivisions per interval, default 5
+----
+
+.Ticks of an axis from 0 to 100 with different upper limits
+image::Axes/StepSizes.png[pdfwidth=12cm]
+
+Both values are upper limits and not exact specifications, because the step size is always rounded up to 1, 2, 5 or 10 times a power of ten. With `maxMajor = 4`, the calculated step size in the example is 25. The step size actually used is 50, leaving only two intervals. With `maxMinor = 0` you turn off the subdivision.
+
+With automatic scaling, the step size is calculated before the limits are rounded. As a result, there may occasionally be one interval more than specified.
+
+You can query the result of the calculation after `replot()`:
+
+[source,cpp]
+----
+const QwtInterval range = plot->axisInterval(QwtPlot::xBottom);
+const QList<double> ticks = plot->axisScaleDiv(QwtPlot::xBottom).ticks(QwtScaleDiv::MajorTick);
+----
+
+### Fixed axis ranges
+
+With `setAxisScale()` you specify the range yourself. The limits are not rounded in this case, and the ticks are still located at multiples of the step size. An axis from 3 to 47 thus has labeled ticks at 10, 20, 30 and 40, but none at its ends.
+
+If you need ticks at very specific positions, pass your own `QwtScaleDiv`:
+
+[source,cpp]
+----
+// Only these values shall be shown at the axis
+const QList<double> majorTicks = {0, 18, 25, 40};
+const QList<double> mediumTicks, minorTicks; // no further ticks
+plot->setAxisScaleDiv(QwtPlot::yLeft, QwtScaleDiv(0, 40, minorTicks, mediumTicks, majorTicks));
+----
+
+Both functions turn off automatic scaling of the axis. You turn it back on with `setAxisAutoScale(axis, true)`.
+
+[NOTE]
+====
+`QwtPlotZoomer`, `QwtPlotPanner` and `QwtPlotMagnifier` use `setAxisScale()` as well. After zooming or panning, the axis therefore no longer adapts automatically to new data (see also <<sec:zoomer>>).
+====
+
+[CAUTION]
+====
+`setAxisAutoScale(axis, false)` alone is not a reliable way to freeze the current range. At first the range is indeed kept. But as soon as you call e.g. `setAxisMaxMajor()`, Qwt recalculates the scale from the limits last set with `setAxisScale()`. If there was no such call, the axis jumps to 0...1000.
+
+It is better to set the current range explicitly:
+
+[source,cpp]
+----
+const QwtInterval range = plot->axisInterval(QwtPlot::yLeft);
+plot->setAxisScale(QwtPlot::yLeft, range.minValue(), range.maxValue());
+----
+====
+
+### Coupling axes
+
+Sometimes the second axis is supposed to show the same data in a different unit, e.g. °C on the left and °F on the right. You don't need a second curve for this. It is sufficient to update the range of the right axis whenever the left one changes. For this purpose the `QwtScaleWidget` emits the signal `scaleDivChanged()`:
+
+[source,cpp]
+----
+plot->setAxisVisible(QwtPlot::yRight, true);
+QObject::connect(plot->axisWidget(QwtPlot::yLeft), &QwtScaleWidget::scaleDivChanged, plot, [plot]() {
+	const QwtInterval celsius = plot->axisInterval(QwtPlot::yLeft);
+	plot->setAxisScale(QwtPlot::yRight, celsius.minValue()*1.8 + 32, celsius.maxValue()*1.8 + 32);
+});
+----
+
+This also works when zooming, but only if the relation between the two units is linear.
+
+[[sec:axisTransformations]]
+### Logarithmic axes and other transformations
+
+A scale engine does not only calculate the ticks, it also provides the transformation for the conversion to pixels. The following figure shows two curves with different transformations of the y axis. An exponential function (blue) becomes a straight line on the logarithmic axis, a quadratic function (red) on the square root axis:
+
+.The same data with linear, logarithmic and square root scaling of the y axis
+image::Axes/Transformations.png[pdfwidth=16cm]
+
+For logarithmic axes there is the `QwtLogScaleEngine`. The main ticks are then located at powers of ten:
+
+[source,cpp]
+----
+plot->setAxisScaleEngine(QwtPlot::yLeft, new QwtLogScaleEngine); // plot takes ownership
+plot->setAxisMaxMinor(QwtPlot::yLeft, 10); // ticks at 2,3,4...9 instead of just 2,4,6,8
+----
+
+If the axis range covers less than one decade, the ticks are distributed as on a linear axis. The conversion remains logarithmic, though.
+
+[CAUTION]
+====
+Logarithmic axes can only show positive values. Automatic scaling works as long as all values are greater than 0. But if a curve contains a value less than or equal to 0, the axis starts at 10^-150^, and nothing can be seen of the actual data. In this case, remove such values from the data or specify the range with `setAxisScale()`.
+====
+
+You get other scalings by passing a transformation to the `QwtLinearScaleEngine`. Qwt ships with the `QwtPowerTransform`, used here for square root scaling:
+
+[source,cpp]
+----
+QwtLinearScaleEngine * sqrtEngine = new QwtLinearScaleEngine;
+sqrtEngine->setTransformation(new QwtPowerTransform(2)); // scale engine takes ownership
+plot->setAxisScaleEngine(QwtPlot::yLeft, sqrtEngine);
+----
+
+For your own transformation, derive from `QwtTransform` and implement `transform()`, the inverse function `invTransform()` and `copy()`. If the ticks are to follow their own rules as well, additionally derive a scale engine and override `autoScale()` and `divideScale()`.
+
+[[sec:axisDate]]
+### Time axes
+
+For date and time you need two classes: `QwtDateScaleEngine` places the ticks at full hours, days, months etc., and `QwtDateScaleDraw` labels them accordingly.
+
+[source,cpp]
+----
+// x values in milliseconds since 1970-01-01 (UTC)
+double x = QwtDate::toDouble(QDateTime(QDate(2026,3,1), QTime(12,0)));
+
+plot->setAxisScaleEngine(QwtPlot::xBottom, new QwtDateScaleEngine(Qt::LocalTime));
+
+QwtDateScaleDraw * dateDraw = new QwtDateScaleDraw(Qt::LocalTime);
+dateDraw->setDateFormat(QwtDate::Hour, "hh:mm\ndd.MM.");
+dateDraw->setDateFormat(QwtDate::Day, "ddd\ndd.MM.");
+plot->setAxisScaleDraw(QwtPlot::xBottom, dateDraw);
+----
+
+.Time axis with customized date format
+image::Axes/DateScale.png[pdfwidth=12cm]
+
+The format depends on the resolution of the ticks. In the example they are 12 hours apart, so the format for `QwtDate::Hour` applies. If you zoom out until all main ticks are located at day boundaries, the format for `QwtDate::Day` is used. So you should customize all formats that may occur when zooming.
+
+Both classes should use the same time zone (here `Qt::LocalTime`). Otherwise the ticks are located at 01:00 instead of 00:00, for example.
 
 
+[[sec:axisDrawing]]
+## Drawing the scales
 
+Two objects are responsible for displaying a scale:
+
+- The `QwtScaleWidget` is a normal Qt widget next to the canvas. It takes care of the layout and draws the axis title and the color bar.
+- The `QwtScaleDraw` belongs to the widget and draws the actual scale: axis line (_backbone_), _ticks_ and numbers (_labels_).
+
+[source,cpp]
+----
+QwtScaleWidget * scaleWidget = plot->axisWidget(QwtPlot::yLeft);
+QwtScaleDraw * scaleDraw = plot->axisScaleDraw(QwtPlot::yLeft); // or scaleWidget->scaleDraw()
+----
+
+Colors are defined via the palette or a stylesheet, see <<sec:styling>>.
+
+[[sec:axisSpacing]]
+### Structure and spacing
+
+The following figure shows the structure of a bottom axis with the color bar enabled. For the other axes, the order from the canvas outwards is the same.
+
+.Structure of a QwtScaleWidget and functions for adjusting the sizes (blue: QwtScaleWidget, green: QwtScaleDraw)
+image::Axes/ScaleGeometry.png[pdfwidth=15cm]
+
+.Sizes and distances of a scale in pixels
+[cols="5,2,6",options="header"]
+|====================
+| Function | Default | Meaning
+| `QwtScaleWidget::setMargin()` | 2 | Distance of the scale from the canvas
+| `QwtScaleWidget::setColorBarWidth()` | 10 | Width of the color bar, if enabled
+| `QwtScaleWidget::setSpacing()` | 2 | Distance between color bar and scale and between numbers and title
+| `QwtScaleDraw::setPenWidthF()` | 0 | Width of axis line and ticks, 0 = always one pixel
+| `QwtScaleDraw::setTickLength()` | 4, 6, 8 | Length of the ticks (minor, medium, major)
+| `QwtScaleDraw::setSpacing()` | 4 | Distance between ticks and numbers
+|====================
+
+So the function `setSpacing()` exists twice with different meanings.
+
+The numbers at the ends of the scale extend beyond the axis line. The space for this (`startBorderDist()` and `endBorderDist()`) is calculated by Qwt itself. You can specify a minimum value with `setMinBorderDist()`. The distance between the axis titles and the edge of the diagram, on the other hand, is set at the `QwtPlot` with `setContentsMargins()`.
+
+[IMPORTANT]
+====
+The `QwtScaleDraw` does not know its widget. If you change its properties while the diagram is already shown, you have to update the layout yourself. A `replot()` is not sufficient for this:
+
+[source,cpp]
+----
+plot->axisScaleDraw(QwtPlot::yLeft)->setTickLength(QwtScaleDiv::MajorTick, 12);
+plot->updateLayout();                          // recalculate the required space
+plot->axisWidget(QwtPlot::yLeft)->update();    // redraw, even if the size is unchanged
+----
+====
+
+### Customizing lines, ticks and numbers
+
+The appearance of the scale itself is configured at the `QwtScaleDraw`. The following figure shows some of the options:
+
+.Different appearances of a scale
+image::Axes/ScaleDrawVariants.png[pdfwidth=12cm]
+
+The second scale in the figure has thicker lines, different tick lengths and more distance to the numbers:
+
+[source,cpp]
+----
+QwtScaleDraw * scaleDraw = plot->axisScaleDraw(QwtPlot::xBottom);
+scaleDraw->setPenWidthF(2);
+scaleDraw->setTickLength(QwtScaleDiv::MajorTick, 14);
+scaleDraw->setTickLength(QwtScaleDiv::MediumTick, 8);
+scaleDraw->setTickLength(QwtScaleDiv::MinorTick, 3);
+scaleDraw->setSpacing(8);
+----
+
+Axis line, ticks and numbers can be turned off individually. In the third scale only the numbers are left:
+
+[source,cpp]
+----
+scaleDraw->enableComponent(QwtAbstractScaleDraw::Backbone, false);
+scaleDraw->enableComponent(QwtAbstractScaleDraw::Ticks, false);
+----
+
+Long labels can be rotated, as in the fourth scale. In most cases you then have to adjust the alignment as well. It specifies on which side of the tick the text is located, relative to the rotated text direction:
+
+[source,cpp]
+----
+// text slanting upwards, the end of the text is at the tick
+plot->setAxisLabelRotation(QwtPlot::xBottom, -45);
+plot->setAxisLabelAlignment(QwtPlot::xBottom, Qt::AlignLeft | Qt::AlignVCenter);
+----
+
+[[sec:axisLabels]]
+### Custom labels
+
+The numbers at the axis are created by the virtual function `QwtScaleDraw::label()`. It converts the value to text using the default settings of `QLocale`. With an English locale you therefore get decimal points and commas as thousands separators, and exponential notation from one million upwards.
+
+For a different format, override this function. The fifth scale in the figure uses units:
+
+[source,cpp]
+----
+class PowerScaleDraw : public QwtScaleDraw {
+public:
+	QwtText label(double value) const override {
+		const QLocale locale;
+		if (std::fabs(value) >= 1e6)
+			return locale.toString(value/1e6) + " MW";
+		if (std::fabs(value) >= 1e3)
+			return locale.toString(value/1e3) + " kW";
+		return locale.toString(value) + " W";
+	}
+};
+----
+
+[source,cpp]
+----
+plot->setAxisScaleDraw(QwtPlot::yLeft, new PowerScaleDraw); // widget takes ownership
+----
+
+In the same way you can replace numbers with texts, as for the bar charts in <<sec:barPlots>>. If you also want to draw the lines differently, override `drawBackbone()`, `drawTick()` or `drawLabel()`.
+
+[IMPORTANT]
+====
+`setAxisScaleDraw()` only takes over position, ticks and transformation from the old object. Tick lengths, spacing, line width, rotation and disabled components are lost. So install the new `QwtScaleDraw` first and configure it afterwards.
+
+In addition, the `QwtScaleDraw` stores the generated texts until the ticks change. If the result of `label()` depends on other data as well, you have to call `invalidateCache()` whenever that data changes.
+====
+
+[[sec:axisFonts]]
 ### Fonts
 
 Different fonts are used for drawing the scale labels (numbers) and the title.
+
+By default, `QwtPlot` uses 10pt for the numbers and 12pt bold for the title, both in the font family of the plot.
 
 The font for the scales must be set individually for each visible scale, with
 
@@ -74,5 +552,114 @@ But be careful: these very similar-looking calls do _not_ produce the same resul
 In the 2nd variant, a brand-new `QwtText` object without any paint attributes set is used, and as such the font of the parent widget is used for drawing. Thus the same font is used as for the axis scale labels.
 ====
 
+### Aligning scales and canvas
+
+By default, the canvas is slightly larger than the scales on each side. This way, curves and symbols at the edge of the axis range are not cut off. The distance is set in the layout of the plot with `setCanvasMargin()` (the default is 4 pixels). If the scales are to end exactly at the corners of the canvas, align the canvas to the scales:
+
+[source,cpp]
+----
+plot->plotLayout()->setAlignCanvasToScales(true);
+----
+
+.Canvas with a distance to the ends of the scales (left) and aligned to the scales (right)
+image::Axes/CanvasAlignment.png[pdfwidth=14cm]
+
+With `setAlignCanvasToScale(axis, true)` this also works for individual sides. The argument denotes the side of the canvas: with `QwtPlot::yLeft`, the _x axes_ start exactly at the left edge. For aligned sides, `setCanvasMargin()` has no effect.
+
+### Keeping the width of the axes constant
+
+How much space a y axis needs depends on the length of its numbers. This leads to two typical problems: when zooming or with continuously arriving data, the canvas jumps back and forth, and with several diagrams stacked on top of each other, the x axes are not exactly aligned. In both cases a minimum width for the scale helps:
+
+[source,cpp]
+----
+// give the y axes of all diagrams the same width
+double maxExtent = 0;
+for (QwtPlot * p : plots) {
+	QwtScaleWidget * scaleWidget = p->axisWidget(QwtPlot::yLeft);
+	scaleWidget->scaleDraw()->setMinimumExtent(0); // reset the old value
+	maxExtent = qMax(maxExtent, scaleWidget->scaleDraw()->extent(scaleWidget->font()));
+}
+for (QwtPlot * p : plots) {
+	p->axisScaleDraw(QwtPlot::yLeft)->setMinimumExtent(maxExtent);
+	p->updateLayout();
+}
+----
+
+[TIP]
+====
+A scale can also be located _inside_ the canvas, e.g. as coordinate axes through the origin. For this there is the plot item `QwtPlotScaleItem`, which uses a `QwtScaleDraw` as well:
+
+[source,cpp]
+----
+QwtPlotScaleItem * xScale = new QwtPlotScaleItem(QwtScaleDraw::BottomScale, 0.0); // at y = 0
+xScale->attach(plot);
+----
+====
 
 
+[[sec:axisColorBar]]
+## Color bar for spectrograms
+
+In spectrograms (see <<sec:spectrograms>>), the color represents a third value z. A color bar shows which color belongs to which value. In Qwt this is a normal axis whose `QwtScaleWidget` additionally draws a bar with the colors:
+
+.Color bar at the right axis (left) and at the top axis (right)
+image::Axes/ColorBar.png[pdfwidth=16cm]
+
+Use an axis that has no plot item assigned to it, usually `yRight`. This axis does not show x or y coordinates but z values, and is for display only.
+
+[source,cpp]
+----
+// value range of the colors
+const QwtInterval zInterval = spectro->data()->interval(Qt::ZAxis);
+
+// show the axis and set it to the value range of the colors
+plot->setAxisVisible(QwtPlot::yRight, true);
+plot->setAxisScale(QwtPlot::yRight, zInterval.minValue(), zInterval.maxValue());
+plot->setAxisTitle(QwtPlot::yRight, QwtText("Temperature [°C]"));
+
+// enable and configure the color bar
+QwtScaleWidget * colorScale = plot->axisWidget(QwtPlot::yRight);
+colorScale->setColorBarEnabled(true);
+colorScale->setColorBarWidth(16);
+colorScale->setColorMap(zInterval, createColorMap()); // widget takes ownership of the color map
+
+// color bar and canvas shall have the same height
+plot->plotLayout()->setAlignCanvasToScales(true);
+----
+
+Diagram and color bar are not connected in Qwt. So you have to make sure yourself that they match. The z value range appears in three places:
+
+- in the raster data, `QwtRasterData::interval(Qt::ZAxis)`: used by the spectrogram to color the pixels,
+- in the first argument of `QwtScaleWidget::setColorMap()`: used by the widget to color the bar,
+- in `setAxisScale()`: used to draw numbers and ticks.
+
+The first two must match, otherwise the color bar shows wrong colors. The axis range must be specified explicitly: since no plot item is assigned to the axis, it would otherwise show 0...1000. If the axis range is larger than the color range, the ends of the bar are filled with the first and last color, respectively.
+
+[IMPORTANT]
+====
+Spectrogram and `QwtScaleWidget` each delete their color map. You must therefore not pass the same `QwtColorMap` object to both, but create two identical objects. The easiest way to do this is a small function:
+
+[source,cpp]
+----
+QwtColorMap * createColorMap() {
+	QwtLinearColorMap * colorMap = new QwtLinearColorMap(QColor(20,40,120), QColor(180,0,30));
+	colorMap->addColorStop(0.3, QColor(0,160,200));
+	colorMap->addColorStop(0.6, QColor(250,230,90));
+	return colorMap;
+}
+----
+====
+
+If the value range of the data changes, the color bar has to be updated as well:
+
+[source,cpp]
+----
+void updateColorAxis(QwtPlot * plot, const QwtPlotSpectrogram * spectro) {
+	const QwtInterval zInterval = spectro->data()->interval(Qt::ZAxis);
+	plot->setAxisScale(QwtPlot::yRight, zInterval.minValue(), zInterval.maxValue());
+	plot->axisWidget(QwtPlot::yRight)->setColorMap(zInterval, createColorMap());
+	plot->replot();
+}
+----
+
+Spacing, number format and fonts are customized as for any other axis (see <<sec:axisDrawing>>). For a horizontal color bar, as shown on the right in the figure, simply replace `yRight` with `xTop`.
