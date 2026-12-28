@@ -4,5 +4,470 @@
 [[sec:qwttext]]
 # QwtText and Special Formatting
 
+Almost all texts in a `QwtPlot` are of type `QwtText` (header `QwtText` or `qwt_text.h`): the plot title, the footer, the axis titles, the scale labels, the titles of plot items in the legend, marker labels and much more. A `QwtText` is a `QString` with additional information about _how_ the text shall be drawn:
+
+- the *text format*, i.e. whether the text is interpreted as plain text, rich text (HTML) or some other format (e.g. MathML),
+- an optional individual *font* and *text color*,
+- an optional *background* with border and rounded corners,
+- the *render flags* for alignment and line wrapping.
+
+.Important places where `QwtText` is used
+[cols="3,4",options="header"]
+|====================
+| Element | Function
+| Plot title and footer | `QwtPlot::setTitle()`, `QwtPlot::setFooter()`
+| Axis title | `QwtPlot::setAxisTitle()`, `QwtScaleWidget::setTitle()`
+| Scale labels | `QwtScaleDraw::label()` (see <<sec:axisLabels>>)
+| Titles of plot items (legend) | `QwtPlotItem::setTitle()`
+| Marker label | `QwtPlotMarker::setLabel()` (see <<sec:marker>>)
+| Text on the canvas | `QwtPlotTextLabel::setText()`
+| Text widget | `QwtTextLabel::setText()`
+| Text at the mouse cursor | `QwtPicker::trackerText()` (see <<sec:zoomer>>)
+|====================
+
+Since the constructor `QwtText(const QString &)` is not `explicit`, you can simply pass a `QString` wherever a `QwtText` is expected:
+
+[source,cpp]
+----
+plot->setTitle("Temperaturverlauf");          // implicit conversion to QwtText
+plot->setTitle(QwtText("Temperaturverlauf")); // the same, just explicit
+----
+
+These two calls are not entirely identical, though, as explained in <<sec:qwttextPitfalls>>.
+
+All examples in this chapter are taken from the example project `code/TextGallery`.
+
+[[sec:qwttextFormats]]
+## Text Formats
+
+The text format determines which _text engine_ (a class derived from `QwtTextEngine`) measures and draws the text. It is passed as second argument to the constructor or to `QwtText::setText()`:
+
+[source,cpp]
+----
+QwtText a("Zeit [s]");                                   // AutoText (default)
+QwtText b("Zeit [s]", QwtText::PlainText);                // always plain text
+QwtText c("q<sub>sol</sub> [W/m²]", QwtText::RichText);   // always rich text
+----
+
+.Text formats in `QwtText::TextFormat`
+[cols="2,5",options="header"]
+|====================
+| Format | Meaning
+| `AutoText` | default, the text engine is selected based on the text content (see below)
+| `PlainText` | text is drawn unmodified with `QPainter::drawText()`
+| `RichText` | text is drawn as Qt rich text (HTML subset) using `QTextDocument`
+| `MathMLText` | formulas in MathML, requires an external text engine (see <<sec:mathML>>)
+| `TeXText` | reserved, there is no implementation
+| `OtherFormat` | custom formats can be defined starting from this value (see <<sec:qwttextEngine>>)
+|====================
+
+With `AutoText`, Qwt asks all registered text engines (except the one for plain text) in the order of their format number whether they can render the text. The first engine that says yes is used. Otherwise the text is drawn as plain text. For rich text the decision is made by the Qt function `Qt::mightBeRichText()`. It essentially checks whether the _first line_ contains a known HTML tag:
+
+.Result of the automatic format detection
+[cols="3,2",options="header"]
+|====================
+| Text | detected as
+| `Wert < 5` | plain text
+| `x<sub>2</sub>` | rich text
+| `Leistung <b>P</b>` | rich text
+| `<Leer>` | plain text (no known tag)
+| `&theta;` | plain text (only an entity, no tag)
+| `Zeile 1\nZeile <b>2</b>` | plain text (tag only in the second line)
+|====================
+
+[TIP]
+====
+Automatic detection works most of the time, but not always. If you use rich text, you should therefore specify `QwtText::RichText` explicitly. Conversely, for texts from user input or files (e.g. curve names) you should set `QwtText::PlainText`, so that a name like `<b>Measurement</b>` does not suddenly appear in bold.
+====
+
+By the way, the engine is selected only once, namely when the text is set. The `QwtText` object remembers the text engine, there is no later re-check.
+
+[[sec:qwttextRichText]]
+## Rich Text
+
+Rich text is mainly used for superscripts and subscripts in axis titles, formula symbols and units. The HTML subset supported by Qt is available (see the Qt documentation "Supported HTML Subset"), among others `<b>`, `<i>`, `<u>`, `<sub>`, `<sup>`, `<br>`, `<span style="...">`, `<font>` and simple tables.
+
+The following plot uses rich text in several places:
+
+.Rich text in title, axis titles, legend and a text label
+image::Text/RichTextPlot.png[pdfwidth=14cm]
+
+The title consists of two lines, the second one smaller, not bold and gray:
+
+[source,cpp]
+----
+plot->setTitle(QwtText("Sommertag im Südzimmer<br>"
+	"<span style=\"font-size:9pt; font-weight:normal; color:#707070\">"
+	"Simulierte Raumlufttemperatur und Einstrahlung</span>", QwtText::RichText));
+----
+
+The axis titles contain subscripts and superscripts. Vertical axis titles are rotated correctly as well:
+
+[source,cpp]
+----
+plot->setAxisTitle(QwtPlot::yLeft,  QwtText("&theta;<sub>i</sub> [°C]", QwtText::RichText));
+plot->setAxisTitle(QwtPlot::yRight, QwtText("q<sub>sol</sub> [W/m<sup>2</sup>]", QwtText::RichText));
+----
+
+And since the legend shows the titles of the plot items, a rich text title is formatted there as well:
+
+[source,cpp]
+----
+QwtPlotCurve * temperature = new QwtPlotCurve(QwtText("&theta;<sub>i</sub>", QwtText::RichText));
+----
+
+Some hints on using rich text:
+
+- Font and color from the `QwtText` or from the widget are the _base settings_ of the rich text. Settings within the text itself (e.g. `style="color:..."`) take precedence.
+- Line breaks are created with `<br>`, a `\n` is treated as a space, just like in HTML.
+- The characters `<`, `>` and `&` must be written as `&lt;`, `&gt;` and `&amp;`. For texts of unknown origin `QString::toHtmlEscaped()` helps.
+- Many special characters such as `°`, `²` or `θ` can also be written directly as Unicode characters, but then the source file must be UTF-8 encoded. This also works in plain text, as long as the font contains the characters.
+- Rich text is considerably slower than plain text. For scale labels with many numbers you should therefore only use it when needed, e.g. for exponents like 10^3^.
+
+[[sec:qwttextAttributes]]
+## Font, Color and Background
+
+### Font and Color
+
+With `setFont()` and `setColor()` a `QwtText` gets its own font or color:
+
+[source,cpp]
+----
+QwtText footer("Quelle: Beispieldaten");
+QFont footerFont(plot->font());
+footerFont.setPointSize(8);
+footerFont.setItalic(true);
+footer.setFont(footerFont);
+footer.setColor(Qt::darkGray);
+footer.setRenderFlags(Qt::AlignRight | Qt::AlignVCenter); // right-aligned
+plot->setFooter(footer);
+----
+
+Internally, each call sets a _paint attribute_ (`QwtText::PaintUsingTextFont` or `QwtText::PaintUsingTextColor`). Only if this attribute is set does `QwtText` use its own font or color. Otherwise the setting of the widget or plot item drawing the text applies: for the plot title, e.g., the font of the title widget, for markers the line color. `usedFont()` and `usedColor()` return the font and color that are actually used:
+
+[source,cpp]
+----
+QFont f = text.usedFont(plot->titleLabel()->font()); // own font or the one passed
+----
+
+If you want to get rid of a font that has already been set, e.g. so that a style sheet takes effect (see <<sec:styling>>), you switch the attribute off:
+
+[source,cpp]
+----
+text.setPaintAttribute(QwtText::PaintUsingTextFont, false);
+----
+
+### Background and Border
+
+With `setBackgroundBrush()` and `setBorderPen()` a text gets a background or a border, `setBorderRadius()` rounds the corners. Since a `QBrush` is passed, gradients and patterns are possible as well. The following figure shows the options using `QwtTextLabel` widgets:
+
+.Formatting options of `QwtText`
+image::Text/FormattingOverview.png[pdfwidth=14cm]
+
+[source,cpp]
+----
+QwtText rounded("Abgerundet");
+rounded.setColor(Qt::white);
+rounded.setBackgroundBrush(QColor(0,130,60));
+rounded.setBorderPen(QPen(QColor(0,80,40), 1));
+rounded.setBorderRadius(10);
+----
+
+The background is always drawn into the rectangle passed to the `QwtText` for drawing. How large it is depends on the user of the text:
+
+- `QwtTextLabel` (and thus title and footer of the plot) fills the entire widget area minus `margin()` and `indent()`, as can be seen in the figure above.
+- `QwtPlotMarker` and `QwtPlotTextLabel` use exactly the text size. The border then sits directly at the text.
+
+`QwtText` has no inner spacing (_padding_). With rich text you can work around this with a table with `cellpadding`, as done for the info box in the first example:
+
+[source,cpp]
+----
+QwtText info("<table cellpadding=\"4\"><tr><td><b>Tagesmaximum</b><br>"
+	"&theta;<sub>i,max</sub> = 27,5 °C um 15 Uhr</td></tr></table>", QwtText::RichText);
+info.setBackgroundBrush(QColor(255,255,255,220)); // slightly transparent
+info.setBorderPen(QPen(QColor(160,160,160), 1));
+info.setBorderRadius(4);
+----
+
+[TIP]
+====
+A semi-transparent background (alpha value < 255) keeps texts on the canvas readable without completely hiding the curves underneath.
+====
+
+[[sec:qwttextRenderFlags]]
+## Alignment and Line Wrapping
+
+The render flags are specified as for `QPainter::drawText()`, i.e. as a combination of `Qt::AlignmentFlag` and `Qt::TextFlag`. The default is `Qt::AlignCenter`:
+
+[source,cpp]
+----
+QwtText multiLine("Erste Zeile\nZweite Zeile\nDritte Zeile");
+multiLine.setRenderFlags(Qt::AlignLeft | Qt::AlignTop);
+
+QwtText wrapped("Dieser lange Text wird automatisch an Wortgrenzen umgebrochen.");
+wrapped.setRenderFlags(Qt::AlignCenter | Qt::TextWordWrap);
+----
+
+In plain text `\n` creates a line break. With `Qt::TextWordWrap` the text is additionally wrapped automatically if there is not enough space.
+
+Which flags take effect again depends on the user of the text:
+
+- *Title and footer*: alignment within the widget, e.g. a right-aligned footer as in the first example. By default `QwtPlot` sets `Qt::AlignCenter | Qt::TextWordWrap` for title and footer, so that long titles are wrapped.
+- *Axis titles*: only the horizontal alignment is used, it moves the title along the axis. For the x axis, `Qt::AlignRight` thus places the title at the right end. The vertical alignment is determined by `QwtScaleWidget` itself.
+- *`QwtPlotTextLabel`*: the alignment determines the position on the canvas (see <<sec:qwttextLabels>>).
+- *Markers*: the position is determined by `QwtPlotMarker::setLabelAlignment()`. The render flags only affect the text itself, e.g. the alignment of multi-line labels.
+
+[[sec:qwttextPitfalls]]
+## QwtText is a Value
+
+`QwtText` is a value class, so functions like `QwtPlot::title()` or `QwtPlotMarker::label()` return a _copy_. Changing it has no effect on the plot:
+
+[source,cpp]
+----
+plot->title().setColor(Qt::red);  // WRONG: only changes a temporary copy
+
+QwtText title = plot->title();    // correct: get a copy,
+title.setColor(Qt::red);          // modify it
+plot->setTitle(title);            // and set it again
+----
+
+When setting texts, there is a subtle difference between the `QString` and `QwtText` variants of the setter functions, e.g. for `QwtPlot::setTitle()` or `QwtPlot::setAxisTitle()`:
+
+- If you pass a `QString`, only the text in the _existing_ `QwtText` is replaced. Font, color, background and render flags are kept. For the title, e.g., line wrapping remains switched on.
+- If you pass a `QwtText`, it replaces the existing one completely, including all attributes. A `QwtText("...")` has no font of its own, no color of its own and only `Qt::AlignCenter` as render flag.
+
+For axis titles this has consequences for the font, as described in <<sec:axisFonts>>. The axis title object has its own font right from the start, whereas a newly passed `QwtText` does not.
+
+[[sec:qwttextLabels]]
+## QwtTextLabel and QwtPlotTextLabel
+
+### QwtTextLabel
+
+`QwtTextLabel` is a widget similar to `QLabel` that displays a `QwtText`. Title and footer of a `QwtPlot` are such widgets (`QwtPlot::titleLabel()` and `QwtPlot::footerLabel()`). But it can also be used independently of plots, e.g. to show a formula in a dialog with the same text engine as in the plot:
+
+[source,cpp]
+----
+QwtTextLabel * label = new QwtTextLabel(QwtText("q<sub>sol</sub> [W/m<sup>2</sup>]",
+	QwtText::RichText), parentWidget);
+label->setMargin(4); // outer spacing in pixels, without background
+----
+
+Besides `margin()` there is `indent()`, the additional indentation for left- or right-aligned text. Font and text color are taken from the widget unless the `QwtText` has its own, i.e. from `font()` and the palette color `QPalette::Text`.
+
+### QwtPlotTextLabel
+
+`QwtPlotTextLabel` is a plot item that shows a text at a fixed position on the _canvas_, independent of the axes. The position is determined by the render flags of the text, the distance to the border by `setMargin()` (default 5 pixels). The info box of the first example is created like this:
+
+[source,cpp]
+----
+info.setRenderFlags(Qt::AlignLeft | Qt::AlignTop); // top left
+QwtPlotTextLabel * infoLabel = new QwtPlotTextLabel;
+infoLabel->setText(info);
+infoLabel->setMargin(10);
+infoLabel->attach(plot);
+----
+
+Unlike a marker, the label stays in place when zooming and panning. Since it is part of the canvas, it also appears when printing and exporting (see <<sec:print>>). It is thus suitable for hints like "No data available", watermarks or a title inside the canvas.
+
+[[sec:qwttextDraw]]
+## Computing the Size and Drawing Yourself
+
+`QwtText` can be used directly in custom plot items or widgets. There are three functions for this:
+
+- `textSize(font)` returns the required size, where `font` is used if the text has no font of its own. The result is cached.
+- `heightForWidth(width, font)` returns the height for a given width, relevant with `Qt::TextWordWrap`.
+- `draw(painter, rect)` draws background and text into the rectangle.
+
+A plot item that draws a text centered above a point in plot coordinates looks like this, for example:
+
+[source,cpp]
+----
+class ValueLabelItem : public QwtPlotItem {
+public:
+	ValueLabelItem(const QPointF & pos, const QwtText & text) :
+		m_pos(pos), m_text(text)
+	{
+		setZ(40); // above curves and markers
+	}
+
+	void draw(QPainter * painter, const QwtScaleMap & xMap, const QwtScaleMap & yMap,
+			  const QRectF & /*canvasRect*/) const override
+	{
+		// transform point to pixel coordinates
+		const QPointF p(xMap.transform(m_pos.x()), yMap.transform(m_pos.y()));
+		const QSizeF size = m_text.textSize(painter->font());
+		// rectangle centered above the point, 4 pixels spacing
+		QRectF rect(QPointF(0,0), size);
+		rect.moveCenter(QPointF(p.x(), p.y() - size.height()/2 - 4));
+		m_text.draw(painter, rect);
+	}
+
+private:
+	QPointF m_pos;
+	QwtText m_text;
+};
+----
+
+### Exact Alignment with MinimumLayout
+
+For plain text, the height returned by `textSize()` contains some free space above and below the letters (line spacing, descenders). If texts need to be aligned pixel-exactly, these margins can be removed with the layout attribute `QwtText::MinimumLayout`. Qwt itself does this for the numbers of the scale labels. The rich text engine reports no margins, so the attribute has no effect there.
+
+[source,cpp]
+----
+text.setLayoutAttribute(QwtText::MinimumLayout);
+----
+
+[CAUTION]
+====
+In Qwt 6.3.0, `testLayoutAttribute()` _always_ returns `true` due to a bug (bitwise or instead of and). So you should not rely on this query.
+====
+
 [[sec:mathML]]
 ## MathML
+
+For formulas that go beyond simple superscripts and subscripts, `QwtText` supports the text format `QwtText::MathMLText`. The corresponding text engine `QwtMathMLTextEngine` used to be part of Qwt, but since Qwt 6.2 it lives in a separate repository: https://github.com/uwerat/qwt-mml-dev[https://github.com/uwerat/qwt-mml-dev]. The renderer is based on the former "MML Widget" from the Qt Solutions, the license terms are in the file `qtmmlwidget-license` in the repository.
+
+.Formula in plot title and axis title with MathML
+image::Text/MathMLPlot.png[pdfwidth=11cm]
+
+### Integration
+
+The engine is not built as a library, instead you add the required files to your own project. The example project `code/TextMathML` expects the sources in the sub-directory `qwt-mml-dev`:
+
+[source,bash]
+----
+cd code/TextMathML
+git clone https://github.com/uwerat/qwt-mml-dev.git
+qmake && make
+----
+
+The project file is extended by the Qt module `xml` and three source files:
+
+[source,makefile]
+----
+QT += xml
+INCLUDEPATH += $$PWD/qwt-mml-dev
+
+SOURCES += \
+	qwt-mml-dev/qwt_mathml_text_engine.cpp \
+	qwt-mml-dev/qwt_mml_document.cpp \
+	qwt-mml-dev/qwt_mml_entity_table.cpp
+----
+
+The remaining files in the repository belong to a test program (`mathmlview`) and are not needed.
+
+[NOTE]
+====
+The class `QwtMathMLTextEngine` is declared with `QWT_EXPORT` in its header. If the Qwt DLL is used on Windows with `QWT_DLL` defined, this turns into a `dllimport` and linking fails. In this case remove `QWT_EXPORT` from `qwt_mathml_text_engine.h`.
+====
+
+### Usage
+
+At program start the engine is registered once. `QwtText` takes ownership of the object and deletes it at program exit:
+
+[source,cpp]
+----
+#include <qwt_mathml_text_engine.h>
+...
+QwtText::setTextEngine(QwtText::MathMLText, new QwtMathMLTextEngine);
+----
+
+Afterwards MathML texts can be used everywhere. Since the engine recognizes all texts starting with `<math`, `AutoText` works as well:
+
+[source,cpp]
+----
+QwtText title(
+	"<math><mi>f</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo>"
+	"<msub><mi>θ</mi><mn>0</mn></msub>"
+	"<msup><mi>e</mi><mrow><mo>−</mo><mi>t</mi><mo>/</mo><mi>τ</mi></mrow></msup>"
+	"</math>", QwtText::MathMLText);
+title.setFont(QFont("Sans", 18)); // only the font size is used
+plot->setTitle(title);
+----
+
+### Limitations
+
+The MathML renderer is no longer actively developed and has a few quirks:
+
+- Rotated texts are not supported, so MathML is not suitable for vertical axis titles.
+- Only the point size is taken from the font, the renderer chooses the font families itself.
+- Parts of the formula (e.g. exponents) get a white background. This is visible on colored backgrounds, which is why the plot in the example has a white background.
+- The size computation only remembers the most recently computed text. If the same text is used with a different font size, the size may be wrong.
+- Greek letters and special characters are best given directly as Unicode characters, named entities like `&theta;` are not rendered reliably.
+
+For axis titles and legends, rich text or a simple custom text engine, as shown in the next section, is therefore often sufficient.
+
+[[sec:qwttextEngine]]
+## Custom Text Engines
+
+A custom text format is implemented by deriving from `QwtTextEngine` and overriding five pure virtual functions:
+
+.Interface of `QwtTextEngine`
+[cols="2,5",options="header"]
+|====================
+| Function | Purpose
+| `textSize()` | required size of the text for font and render flags
+| `heightForWidth()` | height for a given width
+| `textMargins()` | margins around the actual text, for `MinimumLayout`
+| `draw()` | drawing into a rectangle
+| `mightRender()` | check for `AutoText` whether the text is in this format
+|====================
+
+Often, however, it is easier to convert the text into an existing format. The example project contains an engine for a greatly simplified TeX-like notation: `x_i` or `x_{max}` becomes a subscript, `m^2` a superscript, and `\theta`, `\Delta` etc. become Greek letters. The engine converts the text into rich text and leaves the rest to `QwtRichTextEngine`:
+
+[source,cpp]
+----
+// formats from OtherFormat on are not used by Qwt
+const QwtText::TextFormat FormulaText = QwtText::OtherFormat;
+
+class FormulaTextEngine : public QwtRichTextEngine {
+public:
+	double heightForWidth(const QFont & font, int flags,
+						  const QString & text, double width) const override
+	{
+		return QwtRichTextEngine::heightForWidth(font, flags, toRichText(text), width);
+	}
+
+	QSizeF textSize(const QFont & font, int flags, const QString & text) const override {
+		return QwtRichTextEngine::textSize(font, flags, toRichText(text));
+	}
+
+	void draw(QPainter * painter, const QRectF & rect, int flags,
+			  const QString & text) const override
+	{
+		QwtRichTextEngine::draw(painter, rect, flags, toRichText(text));
+	}
+
+	// only use when FormulaText is given explicitly
+	bool mightRender(const QString &) const override { return false; }
+
+	// converts the formula notation into rich text, see FormulaTextEngine.cpp
+	static QString toRichText(const QString & formula);
+};
+----
+
+`textMargins()` is inherited from `QwtRichTextEngine`. The function `toRichText()` walks through the text character by character, replaces `_` and `^` together with their argument by `<sub>...</sub>` or `<sup>...</sup>` and escapes all other characters with `toHtmlEscaped()`. The complete source code is in `code/TextGallery/FormulaTextEngine.cpp`.
+
+The engine is registered and used just like the MathML engine:
+
+[source,cpp]
+----
+QwtText::setTextEngine(FormulaText, new FormulaTextEngine);
+...
+plot->setAxisTitle(QwtPlot::yLeft, QwtText("q [W/m^2]", FormulaText));
+plot->setAxisTitle(QwtPlot::xBottom, QwtText("\\theta_i - \\theta_e [K]", FormulaText));
+QwtPlotCurve * curve = new QwtPlotCurve(QwtText("U_1 = 1,2 W/(m^2K)", FormulaText));
+----
+
+.Axis, plot and curve titles with a custom text engine
+image::Text/FormulaPlot.png[pdfwidth=14cm]
+
+If `mightRender()` always returns `false` as here, the engine is never selected with `AutoText`. If it shall be picked up automatically, you need a unique marker, e.g. a leading `$`. Mind the order: with `AutoText` the engines are asked in ascending order of their format number, so the rich text engine always comes before custom formats.
+
+[CAUTION]
+====
+When the text is set, a `QwtText` stores a pointer to the text engine. This has two consequences:
+
+- Text engines must be registered _before_ texts in this format are created. A `QwtText` with a format that is not yet known permanently uses the plain text engine.
+- `setTextEngine()` deletes an engine previously registered for this format. Existing `QwtText` objects then point to a deleted object. Engines should therefore be registered only once at program start and not be replaced afterwards.
+====
