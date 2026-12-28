@@ -10,10 +10,11 @@ eine sehr flexible und mächtige Diagrammkomponente.
 .Beispiel für die QwtPlot-Komponente
 image::Introduction/exBode.png[pdfwidth=12cm]
 
-Die Qwt Bibliothek steht unter einer Open-Source-Lizenz, wurde und wird aktiv vom Entwickler _Uwe Rathmann_ gepflegt und wird auf SourceForge.net gehostet:
+Die Qwt Bibliothek steht unter einer Open-Source-Lizenz, wurde und wird aktiv vom Entwickler _Uwe Rathmann_ gepflegt. Der Quelltext liegt inzwischen auf GitHub, die Release-Archive gibt es weiterhin auf SourceForge:
 
-- http://qwt.sourceforge.net[Qwt Webseite (englisch)]
-- https://sourceforge.net/projects/qwt[Qwt SourceForge Projektseite]
+- https://qwt.sourceforge.io/[Qwt Webseite (englisch)]
+- https://github.com/uwerat/qwt[Qwt Quelltext-Repository auf GitHub]
+- https://sourceforge.net/projects/qwt[Qwt SourceForge Projektseite (Downloads)]
 
 
 ## Entwicklungsgeschichte
@@ -22,8 +23,8 @@ Die Qwt Bibliothek steht unter einer Open-Source-Lizenz, wurde und wird aktiv vo
 - seit 2002 wird die Bibliothek von _Uwe Rathmann_ entwickelt und gepflegt
 - Version 5 ist wohl am weitesten verbreitet (erstes Release vom 26.02.2007)
 - Version 6 (erstes Release vom 15.04.2011, kein Qt3 Support mehr) enthält wesentliche API-Änderungen
-- aktuelle stabile Version 6.3.0 (Stand Mai 2025)
-- im trunk gibt es zum Teil bereits wesentlich mehr und fortgeschrittene Funktionen
+- aktuelle stabile Version 6.3.0 (Stand Dezember 2026), kompatibel mit Qt 4.8 sowie allen Qt 5- und Qt 6-Versionen
+- die Weiterentwicklung erfolgt im Entwicklungszweig `develop` des Git-Repositories (benötigt mindestens Qt 5.6 und C++11)
 
 ### Download der Bibliothek
 
@@ -37,19 +38,19 @@ Die Qwt Bibliothek liefert Komponenten, welche analog zu den normalen Qt-Widgets
 .QwtPlot mit abgerundeten Ecken
 image::Introduction/styledDialsAndPlot.png[pdfwidth=12cm]
 
-Details zum Styling und zur Anpassung des Erscheinungsbildes sind im <<sec:styling>> zu finden.
+Das Erscheinungsbild lässt sich entweder im Quelltext über Paletten und Widget-Eigenschaften anpassen, oder zentral für die gesamte Anwendung über Stylesheets, beispielsweise für ein helles und ein dunkles Farbschema. Details dazu sind im <<sec:styling>> zu finden.
 
 
 ## Besitzer/Eigentümer-Konzept des QwtPlot-Widgets
 
 Eine grundlegende Eigenschaft der `QwtPlot`-Klasse ist die Besitzübernahme hinzugefügter Elemente. Dies gilt allgemein für alle Elemente des Plots (Linien, Marker, Legende, ...). D.h. nach Übertragung der Eigentümerschaft kümmert sich das `QwtPlot` um das Aufräumen des Speichers.
 
-Einmal hinzugefügte Elemente werden nicht wieder losgelöst werden (bzw. nur über einen Trick, wie im <<sec:releasingObjectsFromQwtPlot>> beschrieben wird). Daher ist es sinnvoll, bei veränderlichen Diagrammelementen einen Mechanismus zur jeweiligen Neuerstellung eines Zeichenobjekts vorzusehen (Factory-Konzept).
+Zeichenobjekte wie Kurven oder Marker kann man mit `QwtPlotItem::detach()` wieder vom Plot lösen und ist danach selbst für das Aufräumen verantwortlich. Für andere Elemente, wie z.B. die Legende, gibt es keine solche Funktion (siehe <<sec:releasingObjectsFromQwtPlot>>). Daher ist es sinnvoll, bei veränderlichen Diagrammelementen einen Mechanismus zur jeweiligen Neuerstellung eines Zeichenobjekts vorzusehen (Factory-Konzept).
 
 
 ## Zeichenobjekte und deren Achsenabhängigkeit
 
-Ein wesentliches Designmerkmal beim `QwtPlot` ist die Möglichkeit, beliebige Zeichenobjekte (Kurven, Marker, Legende, ...) dem Plot zu übergeben. Damit sich diese Zeichenobjekte (engl. _PlotItem_) am Koordinatengitter ausrichten können, wird ihnen eine Achsenabhängigkeit gegeben. Dadurch erhalten diese Zeichenobjekte eine Information, wann immer sich die Achsenskalierung ändert (durch Zoomen, oder Änderung der Wertebereiche etc.).
+Ein wesentliches Designmerkmal beim `QwtPlot` ist die Möglichkeit, beliebige Zeichenobjekte (Kurven, Marker, Gitterraster, ...) dem Plot zu übergeben. Damit sich diese Zeichenobjekte (engl. _PlotItem_) am Koordinatengitter ausrichten können, wird ihnen eine Achsenabhängigkeit gegeben. Dadurch erhalten diese Zeichenobjekte eine Information, wann immer sich die Achsenskalierung ändert (durch Zoomen, oder Änderung der Wertebereiche etc.).
 
 Diese Funktionalität definiert die zentrale Bedeutung der (bis zu) 4 Achsen im Diagramm. Deswegen sind diese auch fest im `QwtPlot` verankert und werden nicht wie andere Zeichenobjekte beliebig hinzugefügt.
 
@@ -61,14 +62,14 @@ Grundsätzlich ist das `QwtPlot` und die beteiligten Klassen auf maximale Anpass
 
 ## Qwt Designer Plugins
 
-Die Qwt Bibliothek bringt Plugins für Qt Designer bzw. Qt Creator mit, welche das Einfügen von Qwt-Komponenten in ui-Dateien erleichtert. Es lassen sich jedoch keine QwtPlot-Eigenschaften festlegen oder Kurven hinzufügen. Die eigentliche Anpassung und Ausgestaltung des Plots erfolgt im Quelltext. 
+Die Qwt Bibliothek bringt Plugins für Qt Designer bzw. Qt Creator mit, welche das Einfügen von Qwt-Komponenten in ui-Dateien erleichtern. Beim `QwtPlot` lassen sich dort jedoch nur wenige Eigenschaften festlegen (z.B. der Hintergrund der Zeichenfläche) und keine Kurven hinzufügen. Die eigentliche Anpassung und Ausgestaltung des Plots erfolgt im Quelltext. 
 
 [WARNING]
 ====
-Die API der Qt Designer Plugins hat sich in jüngeren Qt Creator-Versionen geändert, weswegen die Qwt Designer Plugins mit aktuellen Qt und Qt Creator Versionen nicht mehr funktionieren, selbst wenn man sie mit den passenden Bibliotheksversionen kompiliert.
+Qt Designer Plugins müssen immer exakt zur Version des Qt Creators passen. Daher muss man die Designerplugins passend zur jeweiligen Version kompilieren. Das ist aber für normale Anwender häufig umständlich.
 ====
 
-Auch deswegen wird die Konfiguration und Anpassung des `QwtPlot` in diesem Handbuch ausschließlich durch normale API-Aufrufe demonstriert.
+Deswegen wird die Konfiguration und Anpassung des `QwtPlot` in diesem Handbuch ausschließlich durch normale API-Aufrufe demonstriert.
 
 [TIP]
 ====

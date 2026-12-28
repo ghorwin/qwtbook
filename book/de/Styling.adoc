@@ -4,78 +4,737 @@
 [[sec:styling]]
 # Anpassung/Styling der Qwt Komponenten
 
-## Allgemeines zu Farbpaletten
+Beim `QwtPlot` kann man so ziemlich alles anpassen:
 
-Die Qwt-Komponenten verwenden die Qt Palette und deren Farbrollen für die Einfärbung. 
+- Farben
+- Fonts und Textgrößen
+- Rahmen und Abstände/Ränder
+
+Die meisten Eigenschaften lassen sich individuell in den jeweiligen Plotkomponenten (Achsenwidgets, PlotItems, Legendenwidget...) anpassen und werden in den jeweiligen Kapiteln beschrieben.
+In diesem Kapitel geht es um die Anpassung des allgemeinen Erscheinungsbildes. Dafür gibt es zwei Wege:
+
+1. *Paletten und Widget-Eigenschaften*: Man setzt Farben, Rahmen und Abstände im Quelltext, individuell für jede Diagrammkomponente (<<sec:stylingPalettes>>).
+2. *Stylesheets*: Man beschreibt das Aussehen aller Diagramme zentral in einem Stylesheet für die gesamte Anwendung (<<sec:stylingStylesheets>>).
+
+Für ein einzelnes Diagramm ist der erste Weg meist schneller. Sobald eine Anwendung mehrere Diagramme enthält, oder man zwischen einem hellen und dunklen Erscheinungsbild umschalten möchte, lohnt sich der zweite Weg.
+
+[[sec:stylingComponents]]
+## Aus welchen Widgets besteht ein QwtPlot?
+
+Für beide Wege muss man wissen, welches Widget eigentlich für welchen Teil des Diagramms zuständig ist. Das `QwtPlot` ist selbst ein `QFrame` und enthält für Titel, Fußzeile, Achsen, Legende und Zeichenfläche jeweils eigene Kind-Widgets:
+
+.Teilwidgets des `QwtPlot`. Die Legende ist optional und wird an _einer_ der vier gestrichelten Positionen eingefügt
+image::Styling/PlotComponents.png[pdfwidth=14cm]
+
+Achsen, Titel und Fußzeile sind als Widgets immer vorhanden, werden aber nur angezeigt, wenn die Achse eingeschaltet bzw. der Text nicht leer ist. An die einzelnen Widgets gelangt man über die Zugriffsfunktionen des `QwtPlot`. Für die Verwendung in Stylesheets sind außerdem die Objektnamen interessant, welche Qwt den Widgets gibt:
+
+.Teilwidgets, Zugriffsfunktionen und Objektnamen
+[cols="2,3,4,3",options="header"]
+|====================
+| Komponente | Klasse | Zugriff | Objektname
+| Titel | `QwtTextLabel` | `titleLabel()` | `QwtPlotTitle`
+| Fußzeile | `QwtTextLabel` | `footerLabel()` | `QwtPlotFooter`
+| Achse links | `QwtScaleWidget` | `axisWidget(QwtPlot::yLeft)` | `QwtPlotAxisYLeft`
+| Achse rechts | `QwtScaleWidget` | `axisWidget(QwtPlot::yRight)` | `QwtPlotAxisYRight`
+| Achse unten | `QwtScaleWidget` | `axisWidget(QwtPlot::xBottom)` | `QwtPlotAxisXBottom`
+| Achse oben | `QwtScaleWidget` | `axisWidget(QwtPlot::xTop)` | `QwtPlotAxisXTop`
+| Zeichenfläche | `QwtPlotCanvas` | `canvas()` | `QwtPlotCanvas`
+| Legende | `QwtLegend` | `legend()` | -
+| Legendeneintrag | `QwtLegendLabel` | `findChildren<QwtLegendLabel*>()` | -
+|====================
+
+[IMPORTANT]
+====
+Kurven, Balken, Gitterraster, Markierungen und alle anderen Zeichenelemente (siehe <<sec:plotitems>>) sind _keine_ Widgets. Sie besitzen weder eine Palette, noch werden sie von Stylesheets erfasst. Ihre Farben legt man über `QPen` und `QBrush` fest. Wie man sie trotzdem an ein Stylesheet anbindet, steht in <<sec:stylingProperties>>.
+====
 
 
-## Rahmen und Zeichenfläche des Diagramms
+[[sec:stylingPalettes]]
+## Farben und Paletten
 
-Beim QwtPlot können verschiedene Elemente angepasst werden. Nachfolgend ist ein QwtPlot zu sehen, welches in einem äußeren Widget (dunkelgrau) eingebettet ist. Die hellgraue Fläche ist das eigentliche `QwtPlot`:
+Die Qwt-Komponenten verwenden die Qt-Palette (`QPalette`) und deren Farbrollen für die Einfärbung. Im Diagramm werden im Wesentlichen nur drei Rollen benutzt:
 
-![Rahmen und Zeichenfläche](imgs/plotStylingOverview.png)
+.Verwendung der Farbrollen im QwtPlot
+[cols="2,3,3,3",options="header"]
+|====================
+| Komponente | `QPalette::Window` | `QPalette::WindowText` | `QPalette::Text`
+| `QwtPlot` | Hintergrund ^(1)^ | Rahmen (`QFrame::Plain`) | -
+| Titel, Fußzeile | Hintergrund ^(1)^ | - | Text
+| Achsen | Hintergrund ^(1)^ | Achsenlinie und Teilstriche | Zahlen und Achsentitel
+| Zeichenfläche | Hintergrund | Rahmen (`QFrame::Plain`) | -
+| Legende | Hintergrund ^(1)^ | - | Beschriftung
+|====================
+
+^(1)^ nur, wenn für das jeweilige Widget `setAutoFillBackground(true)` gesetzt ist. Bei der Zeichenfläche ist das bereits der Fall.
+
+Erhabene oder eingesunkene Rahmen (`QFrame::Raised`, `QFrame::Sunken`) verwenden zusätzlich die Rollen `Light` und `Dark`.
+
+### Palette für das gesamte Diagramm setzen
+
+Wie bei allen Qt-Widgets wird die Palette an die Kind-Widgets vererbt. Setzt man also die Palette des `QwtPlot`, so ändern sich Titel, Achsen und Legende gleich mit:
+
+[source,cpp]
+----
+QPalette pal = plot->palette();
+pal.setColor(QPalette::Window, QColor(222,228,240));     // Hintergrund
+pal.setColor(QPalette::Text, QColor(20,60,120));         // Titel, Zahlen, Legende
+pal.setColor(QPalette::WindowText, QColor(190,60,20));   // Achsenlinien und Teilstriche
+plot->setPalette(pal);
+// Hintergrund des QwtPlot muss explizit eingeschaltet werden
+plot->setAutoFillBackground(true);
+----
+
+.Palette des `QwtPlot`, vererbt an alle Teilwidgets
+image::Styling/PalettePlot.png[pdfwidth=8cm]
+
+Standardmäßig wird der äußere Bereich des Plot-Widgets transparent gezeichnet, d.h. die Farbe des darunterliegenden Widgets ist sichtbar. Daher ist der Aufruf von `setAutoFillBackground(true)` notwendig.
+
+Wie man im Bild sieht, erbt auch die Zeichenfläche die Hintergrundfarbe. Das ändert sich, sobald man der Zeichenfläche mit `setCanvasBackground()` eine eigene Farbe gibt.
+
+### Rahmen und Abstände des Diagramms
+
+Nachfolgend ist ein `QwtPlot` zu sehen, welches in einem äußeren Widget (dunkelgrau) eingebettet ist. Die hellgraue Fläche ist das eigentliche `QwtPlot`:
+
+.Rahmen, Abstände und Zeichenfläche
+image::Styling/plotStylingOverview.png[pdfwidth=10cm]
 
 Im Screenshot sind die wichtigsten Attribute markiert:
 
-1. Innenabstand (siehe `QWidget::setContentsMargins()`)
+1. Randabstand (siehe `QWidget::setContentsMargins()`)
 2. Rahmen (hauptsächlich für den Druck wichtig)
 3. Hintergrund des Plot-Widgets
 4. Zeichenfläche (engl. _Canvas_) (betrifft Hintergrundfarbe und Rahmen)
 
-### Farbe und Rahmen des Plots
+Rahmen und Randabstand werden wie bei jedem anderen `QFrame` gesetzt:
 
-Die Farbe des äußeren Bereichs des Plots wird über die Paletteneigenschaft des `QwtPlot` kontrolliert. Standardmäßig wird der äußere Rand des Plot-Widgets transparent gezeichnet, d.h. die Farbe des darunterliegenden Widgets ist sichtbar. Um eine eigene Farbe zu setzen, muss daher ```setAutoFillBackground(true)``` aufgerufen werden:
-```c++
-QPalette pal = plot.palette();
-// Die QPalette::Window Farbrolle definiert die Einfärbung
-// des äußeren Plotbereichs
-pal.setColor(QPalette::Window, QColor(196,196,220));
+[source,cpp]
+----
+plot->setFrameStyle(QFrame::Box | QFrame::Plain);
+plot->setLineWidth(1);
+// Abstand links, oben, rechts, unten
+plot->setContentsMargins(15,10,35,5);
+----
+
+Normalerweise ist ein solcher Rahmen für die Bildschirmdarstellung nicht notwendig. Er ist jedoch häufig beim Export/Druck des Diagramms sinnvoll (siehe <<sec:print>>).
+
+[CAUTION]
+====
+Der mit `setContentsMargins()` gesetzte Abstand liegt _außerhalb_ des Rahmens, also zwischen Widgetrand und Rahmen. Ist der Abstand kleiner als die Linienstärke, wird der Rahmen abgeschnitten. Mit `setContentsMargins(0,0,0,0)` verschwindet er ganz.
+
+Einen Abstand zwischen Rahmen und Diagramminhalt bekommt man am einfachsten mit einem Stylesheet und dessen Eigenschaft `padding`.
+====
+
+[[sec:stylingCanvas]]
+### Zeichenfläche
+
+Die Hintergrundfarbe der Zeichenfläche hat eine eigene Funktion im `QwtPlot`:
+
+[source,cpp]
+----
+plot->setCanvasBackground(Qt::white);
+----
+
+Intern wird dabei nur die Farbrolle `QPalette::Window` in der Palette der Zeichenfläche gesetzt.
+
+Den Rahmen ändert man direkt am Zeichenflächenobjekt. `canvas()` liefert allerdings nur einen `QWidget`-Zeiger zurück, sodass man diesen erst umwandeln muss:
+
+[source,cpp]
+----
+QwtPlotCanvas * canvas = qobject_cast<QwtPlotCanvas*>(plot->canvas());
+canvas->setFrameStyle(QFrame::Box | QFrame::Plain);
+canvas->setLineWidth(1);
+
+// Farbe des Rahmens
+QPalette pal = canvas->palette();
+pal.setColor(QPalette::WindowText, QColor(120,130,140));
+canvas->setPalette(pal);
+----
+
+.Weiße Zeichenfläche mit einfachem, grauem Rahmen
+image::Styling/CanvasFrame.png[pdfwidth=8cm]
+
+Abgerundete Ecken gibt es mit `QwtPlotCanvas::setBorderRadius()`, und ganz ohne Rahmen geht es mit `setFrameStyle(QFrame::NoFrame)`.
+
+[IMPORTANT]
+====
+Die Zeichenfläche puffert ihren Inhalt in einem Pixmap (Attribut `QwtPlotCanvas::BackingStore`). Ändert man die Farben eines bereits angezeigten Diagramms, muss man danach `plot->replot()` aufrufen. Sonst bleibt der alte Inhalt sichtbar.
+====
+
+### Farbverläufe
+
+Da `QPalette` mit `QBrush` arbeitet, kann man statt einfacher Farben auch Farbverläufe oder Texturen setzen. Damit sich der Verlauf automatisch an die Größe des Widgets anpasst, verwendet man den Koordinatenmodus `StretchToDeviceMode`:
+
+[source,cpp]
+----
+// Verlauf von oben (0,0) nach unten (0,1)
+QLinearGradient gradient(0, 0, 0, 1);
+gradient.setCoordinateMode(QGradient::StretchToDeviceMode);
+gradient.setColorAt(0, Qt::white);
+gradient.setColorAt(1, QColor(170,190,215));
+
+QPalette pal = plot->palette();
+pal.setBrush(QPalette::Window, gradient);
 plot->setPalette(pal);
-// die Eigenschaft "autoFillBackground" muss dafür eingeschaltet sein
 plot->setAutoFillBackground(true);
-```
-![](imgs/plotStyling1.png)
 
-> **Hinweis:** In Abschnitt [Gradient als Plot-Hintergrund](customization/#gradient-als-plot-hintergrund) wird beschrieben, wie man einen Farbverlauf im Plothintergrund umsetzt, und diesen bei Größenänderung entsprechend anpasst.
+plot->setCanvasBackground(Qt::white);
+----
 
-Der Rahmen wird wie bei einem normalen Widget angepasst:
-```c++
-plot->setFrameStyle(QFrame::Box | QFrame::Sunken);
-```
-Normalerweise ist ein solcher Rahmen nicht notwendig für die Bildschirmdarstellung oder für das Einbetten des QwtPlot in eine Programmoberfläche. Der Rahmen ist jedoch häufig beim [Export/Druck](export) des Widgets sinnvoll.
+.Farbverlauf als Hintergrund des `QwtPlot`
+image::Styling/PaletteGradient.png[pdfwidth=8cm]
+
+Genauso kann man den Verlauf auch an `setCanvasBackground()` übergeben.
+
+### Achsen
+
+Die Palette lässt sich auch für jede Achse einzeln setzen. Das ist z.B. bei Diagrammen mit zwei y-Achsen praktisch, wenn die Farbe der Achse zur Farbe der Kurve passen soll:
+
+[source,cpp]
+----
+void setAxisColor(QwtPlot * plot, int axis, const QColor & color) {
+	QwtScaleWidget * axisWidget = plot->axisWidget(axis);
+	QPalette pal = axisWidget->palette();
+	pal.setColor(QPalette::Text, color);         // Zahlen und Titel
+	pal.setColor(QPalette::WindowText, color);   // Achsenlinie und Teilstriche
+	axisWidget->setPalette(pal);
+}
+
+// ...
+setAxisColor(plot, QwtPlot::yLeft, temperatureCurve->pen().color());
+setAxisColor(plot, QwtPlot::yRight, humidityCurve->pen().color());
+----
+
+.Achsenfarben passend zu den Kurven
+image::Styling/PaletteAxes.png[pdfwidth=8cm]
+
+Die Schriftarten der Achsen werden in <<sec:axisScales>> beschrieben.
+
+### Titel, Fußzeile und Legende
+
+Bei Titel, Fußzeile und Legende funktioniert das ganz analog:
+
+[source,cpp]
+----
+// Farbe des Titels
+QPalette titlePal = plot->titleLabel()->palette();
+titlePal.setColor(QPalette::Text, QColor(20,60,120));
+plot->titleLabel()->setPalette(titlePal);
+
+// Legende mit eigenem Hintergrund
+QPalette legendPal = plot->legend()->palette();
+legendPal.setColor(QPalette::Window, QColor(240,240,240));
+plot->legend()->setPalette(legendPal);
+plot->legend()->setAutoFillBackground(true);
+----
+
+[TIP]
+====
+Titel, Fußzeile und Achsentitel werden als `QwtText` gespeichert. Hat ein `QwtText` mit `QwtText::setColor()` bzw. `QwtText::setFont()` eine eigene Farbe oder einen eigenen Font erhalten, dann gelten immer diese - unabhängig von Palette, Widget-Font und Stylesheet.
+====
+
+[[sec:stylingItems]]
+### Zeichenelemente
+
+Die Zeichenelemente innerhalb der Zeichenfläche kennen keine Palette. Hier werden die Farben direkt gesetzt:
+
+.Farbeigenschaften wichtiger Zeichenelemente
+[cols="2,4",options="header"]
+|====================
+| Klasse | Funktionen
+| `QwtPlotCurve` | `setPen()`, `setBrush()`, Symbole mit `setSymbol()`
+| `QwtPlotGrid` | `setMajorPen()`, `setMinorPen()`
+| `QwtPlotMarker` | `setLinePen()`, Textfarbe über das `QwtText` in `setLabel()`
+| `QwtPlotLegendItem` | `setTextPen()`, `setBackgroundBrush()`, `setBorderPen()`
+| `QwtPlotZoomer`, `QwtPlotPicker` | `setRubberBandPen()`, `setTrackerPen()`
+|====================
+
+[NOTE]
+====
+Zoomer und Picker sind streng genommen keine Zeichenelemente, sondern Kindobjekte der Zeichenfläche. Aber auch sie sind keine Widgets und beachten die Palette nicht.
+====
+
+Eine Ausnahme sind Balkendiagramme: `QwtColumnSymbol` besitzt eine eigene Palette, welche in <<sec:barPlots>> beschrieben ist.
+
+[[sec:stylingDarkPalette]]
+### Globale Palette und dunkles Farbschema
+
+Man kann die Palette auch gleich für die gesamte Anwendung mit `QApplication::setPalette()` setzen und damit z.B. ein dunkles Farbschema realisieren:
+
+[source,cpp]
+----
+QPalette dark;
+dark.setColor(QPalette::Window, QColor(43,45,48));
+dark.setColor(QPalette::Base, QColor(30,31,34));
+dark.setColor(QPalette::WindowText, QColor(213,216,220));
+dark.setColor(QPalette::Text, QColor(213,216,220));
+// ... weitere Rollen für Buttons, Auswahl, etc.
+qApp->setPalette(dark);
+----
+
+Beim Diagramm ist das Ergebnis aber erstmal ernüchternd:
+
+.Dunkle Anwendungspalette: Gitter und Kurven bleiben schwarz
+image::Styling/PaletteDarkRaw.png[pdfwidth=8cm]
+
+Titel, Achsen und Legendentexte sind korrekt, aber Gitter und Kurven werden weiterhin mit ihrem Standardstift in Schwarz gezeichnet. Diese Farben muss man selbst anpassen:
+
+[source,cpp]
+----
+grid->setPen(QColor(90,94,100), 0, Qt::DotLine);
+curve1->setPen(QColor("#4fc3f7"), 2);
+curve2->setPen(QColor("#ffb74d"), 2);
+
+// Zeichenfläche mit der Hintergrundfarbe von Eingabefeldern, ohne Rahmen
+plot->setCanvasBackground( plot->palette().brush(QPalette::Base) );
+qobject_cast<QwtPlotCanvas*>(plot->canvas())->setFrameStyle(QFrame::NoFrame);
+----
+
+.Dunkle Anwendungspalette mit angepassten Zeichenelementen
+image::Styling/PaletteDark.png[pdfwidth=8cm]
+
+[CAUTION]
+====
+Das Gleiche passiert auch ganz ohne eigenes Zutun: Neuere Qt-Versionen (ab 6.5) übernehmen je nach Plattform und Widget-Stil automatisch das dunkle Farbschema des Betriebssystems. Man sollte daher entweder alle Farben im Diagramm setzen, also auch den Hintergrund, oder die Farben der Zeichenelemente aus der Palette ableiten. Setzt man nur einen Teil fest, hat man auf manchen Rechnern plötzlich schwarze Kurven auf dunklem Grund.
+====
+
+
+[[sec:stylingStylesheets]]
+## Verwendung von Stylesheets
+
+Durch Setzen von Stylesheets (global oder individuell für einzelne Widgets) kann man das Erscheinungsbild sehr differenziert verändern. Der große Vorteil: Das Aussehen steht nicht mehr verstreut im Quelltext, sondern zentral an einer Stelle und gilt für alle Diagramme der Anwendung.
+
+Ziel dieses Abschnitts ist ein Stylesheet, welches man einmal für die gesamte Anwendung setzt:
+
+[source,cpp]
+----
+QFile f(":/styles/light.qss");
+if (f.open(QFile::ReadOnly))
+	qApp->setStyleSheet( QString::fromUtf8(f.readAll()) );
+----
+
+Im Programm werden die Diagramme dann nur noch mit Inhalt gefüllt.
+
+### Welche Eigenschaften werden unterstützt?
+
+Die Teilwidgets des `QwtPlot` verstehen die üblichen Eigenschaften, mit denen man auch andere Qt-Widgets anpasst - allerdings nicht alle im gleichen Umfang:
+
+.Unterstützte Stylesheet-Eigenschaften
+[cols="3,2,2,2,2,2",options="header"]
+|====================
+| Selektor | `background` | `border` | `padding`, `margin` | `color` | `font`
+| `QwtPlot` | ja | ja | ja | - ^(1)^ | - ^(1)^
+| `QwtTextLabel` | ja | ja | ja | ja | ja
+| `QwtScaleWidget` | ja | ja | nein ^(2)^ | ja ^(3)^ | ja ^(4)^
+| `QwtPlotCanvas` | ja | ja | ja | - | -
+| `QwtLegend` | ja | ja | ja | - ^(1)^ | - ^(1)^
+| `QwtLegendLabel` | ja | ja | ja | ja | ja
+|====================
+
+^(1)^ `color` und `font` werden _nicht_ an die Teilwidgets vererbt. Sie müssen für `QwtTextLabel`, `QwtScaleWidget` und `QwtLegendLabel` gesetzt werden.
+
+^(2)^ Die Abstände werden bei der Berechnung des Achsenlayouts nicht berücksichtigt. Hintergrund und Rahmen passen dann nicht mehr zum Inhalt.
+
+^(3)^ `color` setzt die Farbrollen `Text` und `WindowText` gemeinsam. Unterschiedliche Farben für Zahlen und Teilstriche sind nur über die Palette möglich.
+
+^(4)^ gilt für die Zahlen, aber in der Regel nicht für den Achsentitel, siehe <<sec:stylingQssAxes>>.
+
+### Selektoren
+
+Über den _Selektor_ legt man fest, für welche Widgets eine Regel gilt. Für Diagramme sind vor allem diese Varianten nützlich:
+
+.Nützliche Selektoren
+[cols="4,5",options="header"]
+|====================
+| Selektor | Wirkung
+| `QwtScaleWidget` | alle Achsen (und abgeleitete Klassen)
+| `#QwtPlotAxisYLeft` | nur die linke y-Achse, ausgewählt über den Objektnamen
+| `QwtPlot QwtLegendLabel` | alle Legendeneinträge innerhalb eines `QwtPlot`
+| `#raumklima QwtScaleWidget` | nur Achsen im Diagramm mit dem Objektnamen `raumklima`
+| `QwtPlot[druck=true]` | nur Diagramme, bei denen die Property `druck` auf `true` gesetzt ist
+| `Diagramme--MeinPlot` | Klasse `MeinPlot` im Namensraum `Diagramme` (`::` wird zu `--`)
+|====================
+
+[CAUTION]
+====
+Setzt man ein Stylesheet direkt für ein Widget und lässt den Selektor weg, gelten die Eigenschaften auch für _alle Kind-Widgets_:
+
+[source,cpp]
+----
+// So nicht!
+plot->setStyleSheet("border: 1px solid black; background: #eef2f7;");
+// Besser: mit Selektor
+plot->setStyleSheet("QwtPlot { border: 1px solid black; background: #eef2f7; }");
+----
+====
+
+Im ersten Fall erhält jedes Teilwidget einen eigenen Rahmen, sogar die Bildlaufleisten der Legende:
+
+.Stylesheet ohne Selektor: jedes Teilwidget bekommt einen Rahmen
+image::Styling/QssWithoutSelector.png[pdfwidth=8cm]
+
+### Diagramm, Titel und Fußzeile
+
+Für das `QwtPlot` selbst setzt man Hintergrund, Rahmen und Abstände. Ein `setAutoFillBackground(true)` ist hier nicht notwendig:
+
+[source,css]
+----
+QwtPlot {
+	background: white;
+	border: 1px solid #c5ccd3;
+	border-radius: 8px;
+	padding: 10px;
+}
+
+QwtPlot #QwtPlotTitle {
+	color: #1f3b57;
+	font-size: 13pt;
+	font-weight: bold;
+	padding-bottom: 6px;
+}
+
+QwtPlot #QwtPlotFooter {
+	color: #7a848e;
+	font-size: 8pt;
+	font-style: italic;
+}
+----
+
+Titel und Fußzeile sind beide vom Typ `QwtTextLabel` und werden daher über den Objektnamen unterschieden. Anders als `setContentsMargins()` liegt `padding` _innerhalb_ des Rahmens. Für den äußeren Abstand gibt es `margin`.
 
 ### Zeichenfläche
 
-Die Zeichenfläche kann eingefärbt werden:
-```c++
-plot->setCanvasBackground(Qt::darkGray);
-```
-![](imgs/plotStyling3.png)
+Rahmen, abgerundete Ecken und Farbverläufe lassen sich im Stylesheet deutlich kürzer beschreiben als im Quelltext:
 
-Der Randabstand zwischen Achsenbeschriftung und Titel zum Rand kann definiert werden:
-```c++
-plot->setContentsMargins(15,10,35,5);
-```
-![](imgs/plotStyling4.png)
+[source,css]
+----
+QwtPlotCanvas {
+	border: 1px solid black;
+	border-radius: 15px;
+	background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,
+		stop: 0 LemonChiffon, stop: 1 PaleGoldenrod);
+}
+----
 
-Die Rahmen um die Zeichenfläche kann durch Anpassen des Zeichenflächenobjekts (`QwtPlotCanvas`) verändert werden. `QwtPlotCanvas` ist von QFrame abgeleitet, wodurch es entsprechend angepasst werden kann. Es wird einfach neues Objekt erstellt, konfiguriert und dem Plot übergeben (das QwtPlot wird neuer Besitzer des Zeichenflächenobjekts):
-```c++
-QwtPlotCanvas * canvas = new QwtPlotCanvas(&plot);
-canvas->setPalette(Qt::white);
-canvas->setFrameStyle(QFrame::Box | QFrame::Plain );
-canvas->setLineWidth(1);
-plot->setCanvas(canvas);
-```
-![](imgs/plotStyling5.png)
+.Zeichenfläche mit Farbverlauf und abgerundeten Ecken
+image::Styling/QssCanvas.png[pdfwidth=8cm]
 
-Einfacher geht es durch Setzen des Stylesheets für das Canvas-Widget (siehe Qt-Widgets Dokumentation, welche Attribute unterstützt werden):
-```c++
-plot->canvas()->setStyleSheet(
-    "border: 1px solid Black;"
-    "border-radius: 15px;"
-    "background-color: qlineargradient( x1: 0, y1: 0, x2: 0, y2: 1,"
-        "stop: 0 LemonChiffon, stop: 1 PaleGoldenrod );"
-);
-```
-![](imgs/plotStyling6.png)
+Kurven und Gitter werden dabei an den abgerundeten Ecken korrekt abgeschnitten.
 
+[NOTE]
+====
+Ist im Stylesheet ein Hintergrund für `QwtPlotCanvas` festgelegt, dann bleibt ein Aufruf von `setCanvasBackground()` wirkungslos.
+====
+
+[[sec:stylingQssAxes]]
+### Achsen
+
+[source,css]
+----
+/* alle Achsen */
+QwtScaleWidget {
+	color: #44505c;
+	font-size: 8pt;
+}
+
+/* linke Achse mit anderer Farbe */
+#QwtPlotAxisYLeft {
+	color: #c8321e;
+}
+----
+
+Die Farbe gilt für die gesamte Achse, inklusive Achsentitel. Die Schriftgröße wirkt jedoch nur auf die Zahlen: Qwt gibt dem Achsentitel bereits beim Erstellen des `QwtPlot` einen eigenen, fetten Font mit 12pt, und dieser hat Vorrang vor dem Stylesheet.
+
+Soll der Titel den Font aus dem Stylesheet übernehmen, übergibt man ein neues `QwtText`-Objekt ohne eigenen Font:
+
+[source,cpp]
+----
+// Achsentitel behält den voreingestellten Font (fett, 12pt)
+plot->setAxisTitle(QwtPlot::xBottom, "Zeit [s]");
+// Achsentitel verwendet den gleichen Font wie die Zahlen
+plot->setAxisTitle(QwtPlot::xBottom, QwtText("Zeit [s]"));
+----
+
+Einen vom Stylesheet gesteuerten, aber von den Zahlen abweichenden Font für den Achsentitel erhält man nur über eine eigene Property (<<sec:stylingProperties>>).
+
+### Legende
+
+Die Legende besteht aus dem Rahmenwidget `QwtLegend` und je einem `QwtLegendLabel` pro Eintrag. Hintergrund und Rahmen der gesamten Legende setzt man beim `QwtLegend`, Schrift und Textfarbe beim `QwtLegendLabel`:
+
+[source,css]
+----
+QwtLegend {
+	background: #f4f6f8;
+	border: 1px solid #c5ccd3;
+	border-radius: 6px;
+	padding: 4px;
+}
+
+QwtLegendLabel {
+	color: #44505c;
+	font-size: 9pt;
+	padding: 2px;
+	border-radius: 4px;
+}
+
+/* Hervorhebung unter dem Mauszeiger, nützlich bei anklickbaren Einträgen */
+QwtLegendLabel:hover {
+	background: #dde6ef;
+}
+----
+
+Die Farbsymbole vor den Texten werden von den Zeichenelementen selbst erzeugt (siehe <<sec:legend>>) und lassen sich daher nicht über das Stylesheet anpassen.
+
+[[sec:stylingProperties]]
+### Zeichenelemente über eigene Properties anpassen
+
+Bis hierhin fehlt noch der eigentliche Inhalt des Diagramms: Kurven, Gitter und Markierungen sind für Stylesheets unsichtbar. Es gibt aber einen eleganten Ausweg, denn in einem Stylesheet kann man mit `qproperty-<name>` beliebige Qt-Properties eines Widgets setzen.
+
+Man leitet also eine eigene Klasse von `QwtPlot` ab, die die Eigenschaften der Zeichenelemente als Properties anbietet:
+
+[source,cpp]
+----
+class StyledPlot : public QwtPlot {
+	Q_OBJECT
+	Q_PROPERTY(QColor gridMajorColor READ gridMajorColor WRITE setGridMajorColor)
+	Q_PROPERTY(QColor gridMinorColor READ gridMinorColor WRITE setGridMinorColor)
+	Q_PROPERTY(QColor markerColor READ markerColor WRITE setMarkerColor)
+	Q_PROPERTY(QColor pickerColor READ pickerColor WRITE setPickerColor)
+	Q_PROPERTY(QString curveColors READ curveColors WRITE setCurveColors)
+	Q_PROPERTY(double curveWidth READ curveWidth WRITE setCurveWidth)
+	Q_PROPERTY(int axisTitleSize READ axisTitleSize WRITE setAxisTitleSize)
+public:
+	explicit StyledPlot(QWidget * parent = nullptr);
+
+	QColor gridMajorColor() const { return m_gridMajorColor; }
+	void setGridMajorColor(const QColor & c) { m_gridMajorColor = c; applyItemStyle(); }
+	// ... und so weiter für die anderen Properties
+
+protected:
+	void changeEvent(QEvent * event) override;
+
+private:
+	// Überträgt alle gesetzten Properties auf die Zeichenelemente
+	void applyItemStyle();
+
+	QColor m_gridMajorColor;
+	// ...
+};
+----
+
+Im Stylesheet kann man diese Properties nun verwenden:
+
+[source,css]
+----
+StyledPlot {
+	qproperty-gridMajorColor: #c5ccd3;
+	qproperty-gridMinorColor: #dde2e7;
+	qproperty-curveColors: "#1f77b4 #d6541f #2c9a4b";
+	qproperty-curveWidth: 2;
+	qproperty-markerColor: #8a3ab9;
+	qproperty-pickerColor: #1f3b57;
+	qproperty-axisTitleSize: 9;
+}
+----
+
+Die Kurvenfarben werden als Zeichenkette mit einer Liste von Farben übergeben, die den Kurven der Reihe nach zugewiesen werden. So muss man nicht für jede Kurve eine eigene Property anlegen.
+
+Die eigentliche Arbeit erledigt die Funktion `applyItemStyle()`. Sie holt sich mit `itemList()` alle Zeichenelemente eines Typs und passt diese an. Hier der Ausschnitt für die Kurven:
+
+[source,cpp]
+----
+void StyledPlot::applyItemStyle() {
+	// ...
+
+	// Kurven: Farben der Reihe nach vergeben
+	const QStringList colors = m_curveColors.split(' ');
+	int index = 0;
+	for (QwtPlotItem * item : itemList(QwtPlotItem::Rtti_PlotCurve)) {
+		QwtPlotCurve * curve = static_cast<QwtPlotCurve *>(item);
+		QPen pen = curve->pen();
+		const QColor color(colors[index++ % colors.count()]);
+		if (color.isValid())
+			pen.setColor(color);
+		if (m_curveWidth >= 0)
+			pen.setWidthF(m_curveWidth);
+		curve->setPen(pen);
+	}
+
+	// ...
+}
+----
+
+Jetzt fehlen noch zwei Kleinigkeiten. Kurven können auch erst _nach_ dem Auswerten des Stylesheets hinzugefügt werden, und nach einem Wechsel des Stylesheets muss das Diagramm neu gezeichnet werden:
+
+[source,cpp]
+----
+StyledPlot::StyledPlot(QWidget * parent) :
+	QwtPlot(parent)
+{
+	// auch nachträglich hinzugefügte Zeichenelemente sollen das Styling erhalten
+	connect(this, &QwtPlot::itemAttached, this, [this](QwtPlotItem *, bool on) {
+		if (on)
+			applyItemStyle();
+	});
+}
+
+
+void StyledPlot::changeEvent(QEvent * event) {
+	QwtPlot::changeEvent(event);
+	if (event->type() == QEvent::StyleChange)
+		replot();
+}
+----
+
+Die vollständige Klasse, inklusive Gitter, Markierungen, Zoomer und Achsentitel, ist im Beispielprojekt `code/PlotStyling` enthalten.
+
+[CAUTION]
+====
+Eine solche Property sollte nur Zeichenelemente und `QwtText`-Objekte verändern, nicht aber Paletten oder Fonts der Teilwidgets. Bei einem Wechsel des Stylesheets setzt Qt diese nämlich nach dem Aufruf der Property-Funktion wieder zurück.
+
+Das betrifft auch die im `QwtPlot` bereits vorhandene Property `canvasBackground`. Die Regel `QwtPlot { qproperty-canvasBackground: white; }` funktioniert zwar beim ersten Mal, die Farbe bleibt aber bei einem späteren Wechsel des Stylesheets stehen. Besser ist `QwtPlotCanvas { background: white; }`.
+====
+
+[[sec:stylingAppStylesheet]]
+### Ein vollständiges App-Stylesheet
+
+Zusammengesetzt ergibt sich damit ein Stylesheet, welches alle wesentlichen Eigenschaften des Diagramms festlegt:
+
+[source,css]
+----
+/* ---- Diagrammwidget ---- */
+QwtPlot {
+	background: white;
+	border: 1px solid #c5ccd3;
+	border-radius: 8px;
+	padding: 10px;
+}
+
+/* ---- Titel und Fußzeile ---- */
+QwtPlot #QwtPlotTitle {
+	color: #1f3b57;
+	font-size: 13pt;
+	font-weight: bold;
+	padding-bottom: 6px;
+}
+QwtPlot #QwtPlotFooter {
+	color: #7a848e;
+	font-size: 8pt;
+	font-style: italic;
+}
+
+/* ---- Achsen ---- */
+QwtPlot QwtScaleWidget {
+	color: #44505c;
+	font-size: 8pt;
+}
+
+/* ---- Zeichenfläche ---- */
+QwtPlot QwtPlotCanvas {
+	background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,
+		stop: 0 #ffffff, stop: 1 #edf2f7);
+	border: 1px solid #8a96a3;
+}
+
+/* ---- Legende ---- */
+QwtPlot QwtLegendLabel {
+	color: #44505c;
+	font-size: 9pt;
+}
+
+/* ---- Zeichenelemente (Properties der Klasse StyledPlot) ---- */
+StyledPlot {
+	qproperty-gridMajorColor: #c5ccd3;
+	qproperty-gridMinorColor: #dde2e7;
+	qproperty-curveColors: "#1f77b4 #d6541f #2c9a4b";
+	qproperty-curveWidth: 2;
+	qproperty-markerColor: #8a3ab9;
+	qproperty-pickerColor: #1f3b57;
+	qproperty-axisTitleSize: 9;
+}
+----
+
+.Diagramm mit hellem App-Stylesheet
+image::Styling/StyledLight.png[pdfwidth=11cm]
+
+Für die dunkle Variante tauscht man nur die Farben aus. Am Quelltext des Diagramms ändert sich nichts:
+
+.Das gleiche Diagramm mit dunklem App-Stylesheet
+image::Styling/StyledDark.png[pdfwidth=11cm]
+
+[[sec:stylingGeneralRules]]
+### Zusammenspiel mit allgemeinen Regeln
+
+Häufig enthält das Stylesheet einer Anwendung auch allgemeine Regeln für alle Widgets, z.B.:
+
+[source,css]
+----
+QWidget {
+	background: #2b2d30;
+	color: #d5d8dc;
+}
+----
+
+Diese gelten dann auch für alle Teilwidgets des `QwtPlot`. Achsen, Titel und Legende übermalen dadurch den Hintergrund des Diagramms. Das hebt man mit einer weiteren Regel wieder auf:
+
+[source,css]
+----
+QwtPlot {
+	background: #1e1f22;
+}
+
+/* Hintergrundfarbe der QWidget-Regel für alle Teilwidgets wieder aufheben */
+QwtPlot QWidget {
+	background: transparent;
+}
+
+/* Muss spezifischer sein als "QwtPlotCanvas" allein */
+QwtPlot QwtPlotCanvas {
+	background: #2b2d30;
+}
+----
+
+Wie bei CSS gewinnt die _spezifischere_ Regel. `QwtPlot QWidget` besteht aus zwei Klassennamen und hat daher Vorrang vor einem einfachen `QwtPlotCanvas`. Deshalb ist im vollständigen Stylesheet oben allen Selektoren ein `QwtPlot` vorangestellt.
+
+### Umschalten zur Laufzeit
+
+Zum Umschalten ruft man einfach erneut `qApp->setStyleSheet()` mit dem neuen Stylesheet auf. Dabei gibt es zwei Dinge zu beachten:
+
+- Verwendet man das normale `QwtPlot` statt einer abgeleiteten Klasse wie `StyledPlot`, dann muss man danach für jedes Diagramm `replot()` aufrufen. Sonst zeigt die Zeichenfläche weiterhin den alten, gepufferten Inhalt an.
+- Mit `qproperty-` gesetzte Werte werden nicht zurückgesetzt, wenn sie im neuen Stylesheet fehlen. Alle Stylesheets sollten daher die gleichen Properties setzen.
+
+[IMPORTANT]
+====
+Farben und Fonts sollte man entweder im Stylesheet _oder_ im Quelltext setzen, aber nicht beides mischen. Das Stylesheet wird erst ausgewertet, wenn das Widget das erste Mal angezeigt wird, und überschreibt dann alle vorher mit `setPalette()`, `setFont()` oder `setAxisFont()` gesetzten Werte. Ruft man diese Funktionen _danach_ auf, gelten zunächst die neuen Werte - bis zum nächsten Wechsel des Stylesheets.
+====
+
+[[sec:stylingExport]]
+### Stylesheets und Export
+
+Der `QwtPlotRenderer` (siehe <<sec:print>>) berücksichtigt Stylesheets weitgehend, jedoch mit Einschränkungen:
+
+- Hintergrund und Rahmen von Achsen, Titel und Fußzeile werden nicht exportiert. Farben und Fonts der Texte sowie Hintergrund und Rahmen von `QwtPlot`, Zeichenfläche und Legende dagegen schon.
+- Wird ein Diagramm exportiert, das _nie angezeigt_ wurde, dann wurde das Stylesheet noch gar nicht ausgewertet. Das muss man vor dem Export selbst anstoßen:
+
+[source,cpp]
+----
+// Auswertung des Stylesheets für das Diagramm und alle Teilwidgets erzwingen
+plot->ensurePolished();
+for (QWidget * w : plot->findChildren<QWidget*>())
+	w->ensurePolished();
+----
+
+[NOTE]
+====
+Eigentlich sollte `ensurePolished()` auch alle Kind-Widgets mit einschließen. Dabei werden jedoch Kinder von bereits ausgewerteten Widgets übersprungen, wodurch die nachträglich erstellten Legendeneinträge fehlen können. Daher die zusätzliche Schleife.
+====
+
+Ein dunkles Diagramm möchte man in der Regel nicht drucken. Hier hilft es, dass das Stylesheet eines einzelnen Widgets immer Vorrang vor dem App-Stylesheet hat. Man setzt also nur für den Export das helle Stylesheet:
+
+[source,cpp]
+----
+// lightStyleSheet enthält den Inhalt der Datei light.qss
+plot->setStyleSheet(lightStyleSheet);
+renderer.render(plot, &painter, imageRect);
+// wieder das App-Stylesheet verwenden
+plot->setStyleSheet(QString());
+----

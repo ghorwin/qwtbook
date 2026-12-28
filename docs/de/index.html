@@ -430,11 +430,32 @@ pre.rouge .gs {
 <li><a href="#sec:zoomer">13. Interaktiver Zoom und Verschieben von Diagrammausschnitten</a></li>
 <li><a href="#sec:styling">14. Anpassung/Styling der Qwt Komponenten</a>
 <ul class="sectlevel2">
-<li><a href="#_allgemeines_zu_farbpaletten">14.1. Allgemeines zu Farbpaletten</a></li>
-<li><a href="#_rahmen_und_zeichenfläche_des_diagramms">14.2. Rahmen und Zeichenfläche des Diagramms</a>
+<li><a href="#sec:stylingComponents">14.1. Aus welchen Widgets besteht ein QwtPlot?</a></li>
+<li><a href="#sec:stylingPalettes">14.2. Farben und Paletten</a>
 <ul class="sectlevel3">
-<li><a href="#_farbe_und_rahmen_des_plots">14.2.1. Farbe und Rahmen des Plots</a></li>
-<li><a href="#_zeichenfläche">14.2.2. Zeichenfläche</a></li>
+<li><a href="#_palette_für_das_gesamte_diagramm_setzen">14.2.1. Palette für das gesamte Diagramm setzen</a></li>
+<li><a href="#_rahmen_und_abstände_des_diagramms">14.2.2. Rahmen und Abstände des Diagramms</a></li>
+<li><a href="#sec:stylingCanvas">14.2.3. Zeichenfläche</a></li>
+<li><a href="#_farbverläufe">14.2.4. Farbverläufe</a></li>
+<li><a href="#_achsen">14.2.5. Achsen</a></li>
+<li><a href="#_titel_fußzeile_und_legende">14.2.6. Titel, Fußzeile und Legende</a></li>
+<li><a href="#sec:stylingItems">14.2.7. Zeichenelemente</a></li>
+<li><a href="#sec:stylingDarkPalette">14.2.8. Globale Palette und dunkles Farbschema</a></li>
+</ul>
+</li>
+<li><a href="#sec:stylingStylesheets">14.3. Verwendung von Stylesheets</a>
+<ul class="sectlevel3">
+<li><a href="#_welche_eigenschaften_werden_unterstützt">14.3.1. Welche Eigenschaften werden unterstützt?</a></li>
+<li><a href="#_selektoren">14.3.2. Selektoren</a></li>
+<li><a href="#_diagramm_titel_und_fußzeile">14.3.3. Diagramm, Titel und Fußzeile</a></li>
+<li><a href="#_zeichenfläche">14.3.4. Zeichenfläche</a></li>
+<li><a href="#sec:stylingQssAxes">14.3.5. Achsen</a></li>
+<li><a href="#_legende">14.3.6. Legende</a></li>
+<li><a href="#sec:stylingProperties">14.3.7. Zeichenelemente über eigene Properties anpassen</a></li>
+<li><a href="#sec:stylingAppStylesheet">14.3.8. Ein vollständiges App-Stylesheet</a></li>
+<li><a href="#sec:stylingGeneralRules">14.3.9. Zusammenspiel mit allgemeinen Regeln</a></li>
+<li><a href="#_umschalten_zur_laufzeit">14.3.10. Umschalten zur Laufzeit</a></li>
+<li><a href="#sec:stylingExport">14.3.11. Stylesheets und Export</a></li>
 </ul>
 </li>
 </ul>
@@ -5063,19 +5084,240 @@ Einerseits kann man ein <code>QwtText</code> Objekt erstellen, diesen individuel
 <div class="sect1">
 <h2 id="sec:styling">14. Anpassung/Styling der Qwt Komponenten</h2>
 <div class="sectionbody">
+<div class="paragraph">
+<p>Beim <code>QwtPlot</code> kann man so ziemlich alles anpassen:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Farben</p>
+</li>
+<li>
+<p>Fonts und Textgrößen</p>
+</li>
+<li>
+<p>Rahmen und Abstände/Ränder</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Die meisten Eigenschaften lassen sich individuell in den jeweiligen Plotkomponenten (Achsenwidgets, PlotItems, Legendenwidget&#8230;&#8203;) anpassen und werden in den jeweiligen Kapiteln beschrieben.
+In diesem Kapitel geht es um die Anpassung des allgemeinen Erscheinungsbildes. Dafür gibt es zwei Wege:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>Paletten und Widget-Eigenschaften</strong>: Man setzt Farben, Rahmen und Abstände im Quelltext, individuell für jede Diagrammkomponente (<a href="#sec:stylingPalettes">Kapitel 14.2</a>).</p>
+</li>
+<li>
+<p><strong>Stylesheets</strong>: Man beschreibt das Aussehen aller Diagramme zentral in einem Stylesheet für die gesamte Anwendung (<a href="#sec:stylingStylesheets">Kapitel 14.3</a>).</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Für ein einzelnes Diagramm ist der erste Weg meist schneller. Sobald eine Anwendung mehrere Diagramme enthält, oder man zwischen einem hellen und dunklen Erscheinungsbild umschalten möchte, lohnt sich der zweite Weg.</p>
+</div>
 <div class="sect2">
-<h3 id="_allgemeines_zu_farbpaletten">14.1. Allgemeines zu Farbpaletten</h3>
+<h3 id="sec:stylingComponents">14.1. Aus welchen Widgets besteht ein QwtPlot?</h3>
 <div class="paragraph">
-<p>Die Qwt-Komponenten verwenden die Qt Palette und deren Farbrollen für die Einfärbung.</p>
+<p>Für beide Wege muss man wissen, welches Widget eigentlich für welchen Teil des Diagramms zuständig ist. Das <code>QwtPlot</code> ist selbst ein <code>QFrame</code> und enthält für Titel, Fußzeile, Achsen, Legende und Zeichenfläche jeweils eigene Kind-Widgets:</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="../images/Styling/PlotComponents.png" alt="PlotComponents">
+</div>
+<div class="title">Abbildung 78. Teilwidgets des <code>QwtPlot</code>. Die Legende ist optional und wird an <em>einer</em> der vier gestrichelten Positionen eingefügt</div>
+</div>
+<div class="paragraph">
+<p>Achsen, Titel und Fußzeile sind als Widgets immer vorhanden, werden aber nur angezeigt, wenn die Achse eingeschaltet bzw. der Text nicht leer ist. An die einzelnen Widgets gelangt man über die Zugriffsfunktionen des <code>QwtPlot</code>. Für die Verwendung in Stylesheets sind außerdem die Objektnamen interessant, welche Qwt den Widgets gibt:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Tabelle 2. Teilwidgets, Zugriffsfunktionen und Objektnamen</caption>
+<colgroup>
+<col style="width: 16.6666%;">
+<col style="width: 25%;">
+<col style="width: 33.3333%;">
+<col style="width: 25.0001%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Komponente</th>
+<th class="tableblock halign-left valign-top">Klasse</th>
+<th class="tableblock halign-left valign-top">Zugriff</th>
+<th class="tableblock halign-left valign-top">Objektname</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Titel</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtTextLabel</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>titleLabel()</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtPlotTitle</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fußzeile</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtTextLabel</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>footerLabel()</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtPlotFooter</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Achse links</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtScaleWidget</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>axisWidget(QwtPlot::yLeft)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtPlotAxisYLeft</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Achse rechts</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtScaleWidget</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>axisWidget(QwtPlot::yRight)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtPlotAxisYRight</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Achse unten</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtScaleWidget</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>axisWidget(QwtPlot::xBottom)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtPlotAxisXBottom</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Achse oben</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtScaleWidget</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>axisWidget(QwtPlot::xTop)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtPlotAxisXTop</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Zeichenfläche</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtPlotCanvas</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>canvas()</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtPlotCanvas</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Legende</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtLegend</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>legend()</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Legendeneintrag</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtLegendLabel</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>findChildren&lt;QwtLegendLabel*&gt;()</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-</p></td>
+</tr>
+</tbody>
+</table>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Kurven, Balken, Gitterraster, Markierungen und alle anderen Zeichenelemente (siehe <a href="#sec:plotitems">Kapitel 4.1.2</a>) sind <em>keine</em> Widgets. Sie besitzen weder eine Palette, noch werden sie von Stylesheets erfasst. Ihre Farben legt man über <code>QPen</code> und <code>QBrush</code> fest. Wie man sie trotzdem an ein Stylesheet anbindet, steht in <a href="#sec:stylingProperties">Kapitel 14.3.7</a>.</p>
+</div>
+</td>
+</tr>
+</table>
 </div>
 </div>
 <div class="sect2">
-<h3 id="_rahmen_und_zeichenfläche_des_diagramms">14.2. Rahmen und Zeichenfläche des Diagramms</h3>
+<h3 id="sec:stylingPalettes">14.2. Farben und Paletten</h3>
 <div class="paragraph">
-<p>Beim QwtPlot können verschiedene Elemente angepasst werden. Nachfolgend ist ein QwtPlot zu sehen, welches in einem äußeren Widget (dunkelgrau) eingebettet ist. Die hellgraue Fläche ist das eigentliche <code>QwtPlot</code>:</p>
+<p>Die Qwt-Komponenten verwenden die Qt-Palette (<code>QPalette</code>) und deren Farbrollen für die Einfärbung. Im Diagramm werden im Wesentlichen nur drei Rollen benutzt:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Tabelle 3. Verwendung der Farbrollen im QwtPlot</caption>
+<colgroup>
+<col style="width: 18.1818%;">
+<col style="width: 27.2727%;">
+<col style="width: 27.2727%;">
+<col style="width: 27.2728%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Komponente</th>
+<th class="tableblock halign-left valign-top"><code>QPalette::Window</code></th>
+<th class="tableblock halign-left valign-top"><code>QPalette::WindowText</code></th>
+<th class="tableblock halign-left valign-top"><code>QPalette::Text</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtPlot</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Hintergrund <sup>(1)</sup></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Rahmen (<code>QFrame::Plain</code>)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Titel, Fußzeile</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Hintergrund <sup>(1)</sup></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Text</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Achsen</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Hintergrund <sup>(1)</sup></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Achsenlinie und Teilstriche</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Zahlen und Achsentitel</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Zeichenfläche</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Hintergrund</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Rahmen (<code>QFrame::Plain</code>)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Legende</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Hintergrund <sup>(1)</sup></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Beschriftung</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p><sup>(1)</sup> nur, wenn für das jeweilige Widget <code>setAutoFillBackground(true)</code> gesetzt ist. Bei der Zeichenfläche ist das bereits der Fall.</p>
 </div>
 <div class="paragraph">
-<p>![Rahmen und Zeichenfläche](imgs/plotStylingOverview.png)</p>
+<p>Erhabene oder eingesunkene Rahmen (<code>QFrame::Raised</code>, <code>QFrame::Sunken</code>) verwenden zusätzlich die Rollen <code>Light</code> und <code>Dark</code>.</p>
+</div>
+<div class="sect3">
+<h4 id="_palette_für_das_gesamte_diagramm_setzen">14.2.1. Palette für das gesamte Diagramm setzen</h4>
+<div class="paragraph">
+<p>Wie bei allen Qt-Widgets wird die Palette an die Kind-Widgets vererbt. Setzt man also die Palette des <code>QwtPlot</code>, so ändern sich Titel, Achsen und Legende gleich mit:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="cpp"><span class="n">QPalette</span> <span class="n">pal</span> <span class="o">=</span> <span class="n">plot</span><span class="o">-&gt;</span><span class="n">palette</span><span class="p">();</span>
+<span class="n">pal</span><span class="p">.</span><span class="n">setColor</span><span class="p">(</span><span class="n">QPalette</span><span class="o">::</span><span class="n">Window</span><span class="p">,</span> <span class="n">QColor</span><span class="p">(</span><span class="mi">222</span><span class="p">,</span><span class="mi">228</span><span class="p">,</span><span class="mi">240</span><span class="p">));</span>     <span class="c1">// Hintergrund</span>
+<span class="n">pal</span><span class="p">.</span><span class="n">setColor</span><span class="p">(</span><span class="n">QPalette</span><span class="o">::</span><span class="n">Text</span><span class="p">,</span> <span class="n">QColor</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span><span class="mi">60</span><span class="p">,</span><span class="mi">120</span><span class="p">));</span>         <span class="c1">// Titel, Zahlen, Legende</span>
+<span class="n">pal</span><span class="p">.</span><span class="n">setColor</span><span class="p">(</span><span class="n">QPalette</span><span class="o">::</span><span class="n">WindowText</span><span class="p">,</span> <span class="n">QColor</span><span class="p">(</span><span class="mi">190</span><span class="p">,</span><span class="mi">60</span><span class="p">,</span><span class="mi">20</span><span class="p">));</span>   <span class="c1">// Achsenlinien und Teilstriche</span>
+<span class="n">plot</span><span class="o">-&gt;</span><span class="n">setPalette</span><span class="p">(</span><span class="n">pal</span><span class="p">);</span>
+<span class="c1">// Hintergrund des QwtPlot muss explizit eingeschaltet werden</span>
+<span class="n">plot</span><span class="o">-&gt;</span><span class="n">setAutoFillBackground</span><span class="p">(</span><span class="nb">true</span><span class="p">);</span></code></pre>
+</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="../images/Styling/PalettePlot.png" alt="PalettePlot">
+</div>
+<div class="title">Abbildung 79. Palette des <code>QwtPlot</code>, vererbt an alle Teilwidgets</div>
+</div>
+<div class="paragraph">
+<p>Standardmäßig wird der äußere Bereich des Plot-Widgets transparent gezeichnet, d.h. die Farbe des darunterliegenden Widgets ist sichtbar. Daher ist der Aufruf von <code>setAutoFillBackground(true)</code> notwendig.</p>
+</div>
+<div class="paragraph">
+<p>Wie man im Bild sieht, erbt auch die Zeichenfläche die Hintergrundfarbe. Das ändert sich, sobald man der Zeichenfläche mit <code>setCanvasBackground()</code> eine eigene Farbe gibt.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_rahmen_und_abstände_des_diagramms">14.2.2. Rahmen und Abstände des Diagramms</h4>
+<div class="paragraph">
+<p>Nachfolgend ist ein <code>QwtPlot</code> zu sehen, welches in einem äußeren Widget (dunkelgrau) eingebettet ist. Die hellgraue Fläche ist das eigentliche <code>QwtPlot</code>:</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="../images/Styling/plotStylingOverview.png" alt="plotStylingOverview">
+</div>
+<div class="title">Abbildung 80. Rahmen, Abstände und Zeichenfläche</div>
 </div>
 <div class="paragraph">
 <p>Im Screenshot sind die wichtigsten Attribute markiert:</p>
@@ -5083,7 +5325,7 @@ Einerseits kann man ein <code>QwtText</code> Objekt erstellen, diesen individuel
 <div class="olist arabic">
 <ol class="arabic">
 <li>
-<p>Innenabstand (siehe <code>QWidget::setContentsMargins()</code>)</p>
+<p>Randabstand (siehe <code>QWidget::setContentsMargins()</code>)</p>
 </li>
 <li>
 <p>Rahmen (hauptsächlich für den Druck wichtig)</p>
@@ -5096,98 +5338,940 @@ Einerseits kann man ein <code>QwtText</code> Objekt erstellen, diesen individuel
 </li>
 </ol>
 </div>
-<div class="sect3">
-<h4 id="_farbe_und_rahmen_des_plots">14.2.1. Farbe und Rahmen des Plots</h4>
 <div class="paragraph">
-<p>Die Farbe des äußeren Bereichs des Plots wird über die Paletteneigenschaft des <code>QwtPlot</code> kontrolliert. Standardmäßig wird der äußere Rand des Plot-Widgets transparent gezeichnet, d.h. die Farbe des darunterliegenden Widgets ist sichtbar. Um eine eigene Farbe zu setzen, muss daher ```setAutoFillBackground(true)``` aufgerufen werden:</p>
+<p>Rahmen und Randabstand werden wie bei jedem anderen <code>QFrame</code> gesetzt:</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="rouge highlight"><code data-lang="c++"><span class="n">QPalette</span> <span class="n">pal</span> <span class="o">=</span> <span class="n">plot</span><span class="p">.</span><span class="n">palette</span><span class="p">();</span>
-<span class="c1">// Die QPalette::Window Farbrolle definiert die Einfärbung</span>
-<span class="c1">// des äußeren Plotbereichs</span>
-<span class="n">pal</span><span class="p">.</span><span class="n">setColor</span><span class="p">(</span><span class="n">QPalette</span><span class="o">::</span><span class="n">Window</span><span class="p">,</span> <span class="n">QColor</span><span class="p">(</span><span class="mi">196</span><span class="p">,</span><span class="mi">196</span><span class="p">,</span><span class="mi">220</span><span class="p">));</span>
-<span class="n">plot</span><span class="o">-&gt;</span><span class="n">setPalette</span><span class="p">(</span><span class="n">pal</span><span class="p">);</span>
-<span class="c1">// die Eigenschaft "autoFillBackground" muss dafür eingeschaltet sein</span>
-<span class="n">plot</span><span class="o">-&gt;</span><span class="n">setAutoFillBackground</span><span class="p">(</span><span class="nb">true</span><span class="p">);</span></code></pre>
+<pre class="rouge highlight"><code data-lang="cpp"><span class="n">plot</span><span class="o">-&gt;</span><span class="n">setFrameStyle</span><span class="p">(</span><span class="n">QFrame</span><span class="o">::</span><span class="n">Box</span> <span class="o">|</span> <span class="n">QFrame</span><span class="o">::</span><span class="n">Plain</span><span class="p">);</span>
+<span class="n">plot</span><span class="o">-&gt;</span><span class="n">setLineWidth</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="c1">// Abstand links, oben, rechts, unten</span>
+<span class="n">plot</span><span class="o">-&gt;</span><span class="n">setContentsMargins</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span><span class="mi">10</span><span class="p">,</span><span class="mi">35</span><span class="p">,</span><span class="mi">5</span><span class="p">);</span></code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>![](imgs/plotStyling1.png)</p>
+<p>Normalerweise ist ein solcher Rahmen für die Bildschirmdarstellung nicht notwendig. Er ist jedoch häufig beim Export/Druck des Diagramms sinnvoll (siehe <a href="#sec:print">Kapitel 15</a>).</p>
 </div>
-<div class="quoteblock">
-<blockquote>
+<div class="admonitionblock caution">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-caution" title="Achtung"></i>
+</td>
+<td class="content">
 <div class="paragraph">
-<p><strong>Hinweis:</strong> In Abschnitt [Gradient als Plot-Hintergrund](customization/#gradient-als-plot-hintergrund) wird beschrieben, wie man einen Farbverlauf im Plothintergrund umsetzt, und diesen bei Größenänderung entsprechend anpasst.</p>
-</div>
-</blockquote>
-</div>
-<div class="paragraph">
-<p>Der Rahmen wird wie bei einem normalen Widget angepasst:</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="rouge highlight"><code data-lang="c++"><span class="n">plot</span><span class="o">-&gt;</span><span class="n">setFrameStyle</span><span class="p">(</span><span class="n">QFrame</span><span class="o">::</span><span class="n">Box</span> <span class="o">|</span> <span class="n">QFrame</span><span class="o">::</span><span class="n">Sunken</span><span class="p">);</span></code></pre>
-</div>
+<p>Der mit <code>setContentsMargins()</code> gesetzte Abstand liegt <em>außerhalb</em> des Rahmens, also zwischen Widgetrand und Rahmen. Ist der Abstand kleiner als die Linienstärke, wird der Rahmen abgeschnitten. Mit <code>setContentsMargins(0,0,0,0)</code> verschwindet er ganz.</p>
 </div>
 <div class="paragraph">
-<p>Normalerweise ist ein solcher Rahmen nicht notwendig für die Bildschirmdarstellung oder für das Einbetten des QwtPlot in eine Programmoberfläche. Der Rahmen ist jedoch häufig beim [Export/Druck](export) des Widgets sinnvoll.</p>
+<p>Einen Abstand zwischen Rahmen und Diagramminhalt bekommt man am einfachsten mit einem Stylesheet und dessen Eigenschaft <code>padding</code>.</p>
+</div>
+</td>
+</tr>
+</table>
 </div>
 </div>
 <div class="sect3">
-<h4 id="_zeichenfläche">14.2.2. Zeichenfläche</h4>
+<h4 id="sec:stylingCanvas">14.2.3. Zeichenfläche</h4>
 <div class="paragraph">
-<p>Die Zeichenfläche kann eingefärbt werden:</p>
+<p>Die Hintergrundfarbe der Zeichenfläche hat eine eigene Funktion im <code>QwtPlot</code>:</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="rouge highlight"><code data-lang="c++"><span class="n">plot</span><span class="o">-&gt;</span><span class="n">setCanvasBackground</span><span class="p">(</span><span class="n">Qt</span><span class="o">::</span><span class="n">darkGray</span><span class="p">);</span></code></pre>
+<pre class="rouge highlight"><code data-lang="cpp"><span class="n">plot</span><span class="o">-&gt;</span><span class="n">setCanvasBackground</span><span class="p">(</span><span class="n">Qt</span><span class="o">::</span><span class="n">white</span><span class="p">);</span></code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>![](imgs/plotStyling3.png)</p>
+<p>Intern wird dabei nur die Farbrolle <code>QPalette::Window</code> in der Palette der Zeichenfläche gesetzt.</p>
 </div>
 <div class="paragraph">
-<p>Der Randabstand zwischen Achsenbeschriftung und Titel zum Rand kann definiert werden:</p>
+<p>Den Rahmen ändert man direkt am Zeichenflächenobjekt. <code>canvas()</code> liefert allerdings nur einen <code>QWidget</code>-Zeiger zurück, sodass man diesen erst umwandeln muss:</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="rouge highlight"><code data-lang="c++"><span class="n">plot</span><span class="o">-&gt;</span><span class="n">setContentsMargins</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span><span class="mi">10</span><span class="p">,</span><span class="mi">35</span><span class="p">,</span><span class="mi">5</span><span class="p">);</span></code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>![](imgs/plotStyling4.png)</p>
-</div>
-<div class="paragraph">
-<p>Die Rahmen um die Zeichenfläche kann durch Anpassen des Zeichenflächenobjekts (<code>QwtPlotCanvas</code>) verändert werden. <code>QwtPlotCanvas</code> ist von QFrame abgeleitet, wodurch es entsprechend angepasst werden kann. Es wird einfach neues Objekt erstellt, konfiguriert und dem Plot übergeben (das QwtPlot wird neuer Besitzer des Zeichenflächenobjekts):</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="rouge highlight"><code data-lang="c++"><span class="n">QwtPlotCanvas</span> <span class="o">*</span> <span class="n">canvas</span> <span class="o">=</span> <span class="k">new</span> <span class="nf">QwtPlotCanvas</span><span class="p">(</span><span class="o">&amp;</span><span class="n">plot</span><span class="p">);</span>
-<span class="n">canvas</span><span class="o">-&gt;</span><span class="n">setPalette</span><span class="p">(</span><span class="n">Qt</span><span class="o">::</span><span class="n">white</span><span class="p">);</span>
-<span class="n">canvas</span><span class="o">-&gt;</span><span class="n">setFrameStyle</span><span class="p">(</span><span class="n">QFrame</span><span class="o">::</span><span class="n">Box</span> <span class="o">|</span> <span class="n">QFrame</span><span class="o">::</span><span class="n">Plain</span> <span class="p">);</span>
+<pre class="rouge highlight"><code data-lang="cpp"><span class="n">QwtPlotCanvas</span> <span class="o">*</span> <span class="n">canvas</span> <span class="o">=</span> <span class="n">qobject_cast</span><span class="o">&lt;</span><span class="n">QwtPlotCanvas</span><span class="o">*&gt;</span><span class="p">(</span><span class="n">plot</span><span class="o">-&gt;</span><span class="n">canvas</span><span class="p">());</span>
+<span class="n">canvas</span><span class="o">-&gt;</span><span class="n">setFrameStyle</span><span class="p">(</span><span class="n">QFrame</span><span class="o">::</span><span class="n">Box</span> <span class="o">|</span> <span class="n">QFrame</span><span class="o">::</span><span class="n">Plain</span><span class="p">);</span>
 <span class="n">canvas</span><span class="o">-&gt;</span><span class="n">setLineWidth</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
-<span class="n">plot</span><span class="o">-&gt;</span><span class="n">setCanvas</span><span class="p">(</span><span class="n">canvas</span><span class="p">);</span></code></pre>
+
+<span class="c1">// Farbe des Rahmens</span>
+<span class="n">QPalette</span> <span class="n">pal</span> <span class="o">=</span> <span class="n">canvas</span><span class="o">-&gt;</span><span class="n">palette</span><span class="p">();</span>
+<span class="n">pal</span><span class="p">.</span><span class="n">setColor</span><span class="p">(</span><span class="n">QPalette</span><span class="o">::</span><span class="n">WindowText</span><span class="p">,</span> <span class="n">QColor</span><span class="p">(</span><span class="mi">120</span><span class="p">,</span><span class="mi">130</span><span class="p">,</span><span class="mi">140</span><span class="p">));</span>
+<span class="n">canvas</span><span class="o">-&gt;</span><span class="n">setPalette</span><span class="p">(</span><span class="n">pal</span><span class="p">);</span></code></pre>
 </div>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="../images/Styling/CanvasFrame.png" alt="CanvasFrame">
+</div>
+<div class="title">Abbildung 81. Weiße Zeichenfläche mit einfachem, grauem Rahmen</div>
 </div>
 <div class="paragraph">
-<p>![](imgs/plotStyling5.png)</p>
+<p>Abgerundete Ecken gibt es mit <code>QwtPlotCanvas::setBorderRadius()</code>, und ganz ohne Rahmen geht es mit <code>setFrameStyle(QFrame::NoFrame)</code>.</p>
 </div>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
 <div class="paragraph">
-<p>Einfacher geht es durch Setzen des Stylesheets für das Canvas-Widget (siehe Qt-Widgets Dokumentation, welche Attribute unterstützt werden):</p>
+<p>Die Zeichenfläche puffert ihren Inhalt in einem Pixmap (Attribut <code>QwtPlotCanvas::BackingStore</code>). Ändert man die Farben eines bereits angezeigten Diagramms, muss man danach <code>plot-&gt;replot()</code> aufrufen. Sonst bleibt der alte Inhalt sichtbar.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_farbverläufe">14.2.4. Farbverläufe</h4>
+<div class="paragraph">
+<p>Da <code>QPalette</code> mit <code>QBrush</code> arbeitet, kann man statt einfacher Farben auch Farbverläufe oder Texturen setzen. Damit sich der Verlauf automatisch an die Größe des Widgets anpasst, verwendet man den Koordinatenmodus <code>StretchToDeviceMode</code>:</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="rouge highlight"><code data-lang="c++"><span class="n">plot</span><span class="o">-&gt;</span><span class="n">canvas</span><span class="p">()</span><span class="o">-&gt;</span><span class="n">setStyleSheet</span><span class="p">(</span>
-    <span class="s">"border: 1px solid Black;"</span>
-    <span class="s">"border-radius: 15px;"</span>
-    <span class="s">"background-color: qlineargradient( x1: 0, y1: 0, x2: 0, y2: 1,"</span>
-        <span class="s">"stop: 0 LemonChiffon, stop: 1 PaleGoldenrod );"</span>
-<span class="p">);</span></code></pre>
+<pre class="rouge highlight"><code data-lang="cpp"><span class="c1">// Verlauf von oben (0,0) nach unten (0,1)</span>
+<span class="n">QLinearGradient</span> <span class="nf">gradient</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">);</span>
+<span class="n">gradient</span><span class="p">.</span><span class="n">setCoordinateMode</span><span class="p">(</span><span class="n">QGradient</span><span class="o">::</span><span class="n">StretchToDeviceMode</span><span class="p">);</span>
+<span class="n">gradient</span><span class="p">.</span><span class="n">setColorAt</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">Qt</span><span class="o">::</span><span class="n">white</span><span class="p">);</span>
+<span class="n">gradient</span><span class="p">.</span><span class="n">setColorAt</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">QColor</span><span class="p">(</span><span class="mi">170</span><span class="p">,</span><span class="mi">190</span><span class="p">,</span><span class="mi">215</span><span class="p">));</span>
+
+<span class="n">QPalette</span> <span class="n">pal</span> <span class="o">=</span> <span class="n">plot</span><span class="o">-&gt;</span><span class="n">palette</span><span class="p">();</span>
+<span class="n">pal</span><span class="p">.</span><span class="n">setBrush</span><span class="p">(</span><span class="n">QPalette</span><span class="o">::</span><span class="n">Window</span><span class="p">,</span> <span class="n">gradient</span><span class="p">);</span>
+<span class="n">plot</span><span class="o">-&gt;</span><span class="n">setPalette</span><span class="p">(</span><span class="n">pal</span><span class="p">);</span>
+<span class="n">plot</span><span class="o">-&gt;</span><span class="n">setAutoFillBackground</span><span class="p">(</span><span class="nb">true</span><span class="p">);</span>
+
+<span class="n">plot</span><span class="o">-&gt;</span><span class="n">setCanvasBackground</span><span class="p">(</span><span class="n">Qt</span><span class="o">::</span><span class="n">white</span><span class="p">);</span></code></pre>
+</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="../images/Styling/PaletteGradient.png" alt="PaletteGradient">
+</div>
+<div class="title">Abbildung 82. Farbverlauf als Hintergrund des <code>QwtPlot</code></div>
+</div>
+<div class="paragraph">
+<p>Genauso kann man den Verlauf auch an <code>setCanvasBackground()</code> übergeben.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_achsen">14.2.5. Achsen</h4>
+<div class="paragraph">
+<p>Die Palette lässt sich auch für jede Achse einzeln setzen. Das ist z.B. bei Diagrammen mit zwei y-Achsen praktisch, wenn die Farbe der Achse zur Farbe der Kurve passen soll:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="cpp"><span class="kt">void</span> <span class="nf">setAxisColor</span><span class="p">(</span><span class="n">QwtPlot</span> <span class="o">*</span> <span class="n">plot</span><span class="p">,</span> <span class="kt">int</span> <span class="n">axis</span><span class="p">,</span> <span class="k">const</span> <span class="n">QColor</span> <span class="o">&amp;</span> <span class="n">color</span><span class="p">)</span> <span class="p">{</span>
+	<span class="n">QwtScaleWidget</span> <span class="o">*</span> <span class="n">axisWidget</span> <span class="o">=</span> <span class="n">plot</span><span class="o">-&gt;</span><span class="n">axisWidget</span><span class="p">(</span><span class="n">axis</span><span class="p">);</span>
+	<span class="n">QPalette</span> <span class="n">pal</span> <span class="o">=</span> <span class="n">axisWidget</span><span class="o">-&gt;</span><span class="n">palette</span><span class="p">();</span>
+	<span class="n">pal</span><span class="p">.</span><span class="n">setColor</span><span class="p">(</span><span class="n">QPalette</span><span class="o">::</span><span class="n">Text</span><span class="p">,</span> <span class="n">color</span><span class="p">);</span>         <span class="c1">// Zahlen und Titel</span>
+	<span class="n">pal</span><span class="p">.</span><span class="n">setColor</span><span class="p">(</span><span class="n">QPalette</span><span class="o">::</span><span class="n">WindowText</span><span class="p">,</span> <span class="n">color</span><span class="p">);</span>   <span class="c1">// Achsenlinie und Teilstriche</span>
+	<span class="n">axisWidget</span><span class="o">-&gt;</span><span class="n">setPalette</span><span class="p">(</span><span class="n">pal</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// ...</span>
+<span class="n">setAxisColor</span><span class="p">(</span><span class="n">plot</span><span class="p">,</span> <span class="n">QwtPlot</span><span class="o">::</span><span class="n">yLeft</span><span class="p">,</span> <span class="n">temperatureCurve</span><span class="o">-&gt;</span><span class="n">pen</span><span class="p">().</span><span class="n">color</span><span class="p">());</span>
+<span class="n">setAxisColor</span><span class="p">(</span><span class="n">plot</span><span class="p">,</span> <span class="n">QwtPlot</span><span class="o">::</span><span class="n">yRight</span><span class="p">,</span> <span class="n">humidityCurve</span><span class="o">-&gt;</span><span class="n">pen</span><span class="p">().</span><span class="n">color</span><span class="p">());</span></code></pre>
+</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="../images/Styling/PaletteAxes.png" alt="PaletteAxes">
+</div>
+<div class="title">Abbildung 83. Achsenfarben passend zu den Kurven</div>
+</div>
+<div class="paragraph">
+<p>Die Schriftarten der Achsen werden in <a href="#sec:axisScales">Kapitel 11.2</a> beschrieben.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_titel_fußzeile_und_legende">14.2.6. Titel, Fußzeile und Legende</h4>
+<div class="paragraph">
+<p>Bei Titel, Fußzeile und Legende funktioniert das ganz analog:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="cpp"><span class="c1">// Farbe des Titels</span>
+<span class="n">QPalette</span> <span class="n">titlePal</span> <span class="o">=</span> <span class="n">plot</span><span class="o">-&gt;</span><span class="n">titleLabel</span><span class="p">()</span><span class="o">-&gt;</span><span class="n">palette</span><span class="p">();</span>
+<span class="n">titlePal</span><span class="p">.</span><span class="n">setColor</span><span class="p">(</span><span class="n">QPalette</span><span class="o">::</span><span class="n">Text</span><span class="p">,</span> <span class="n">QColor</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span><span class="mi">60</span><span class="p">,</span><span class="mi">120</span><span class="p">));</span>
+<span class="n">plot</span><span class="o">-&gt;</span><span class="n">titleLabel</span><span class="p">()</span><span class="o">-&gt;</span><span class="n">setPalette</span><span class="p">(</span><span class="n">titlePal</span><span class="p">);</span>
+
+<span class="c1">// Legende mit eigenem Hintergrund</span>
+<span class="n">QPalette</span> <span class="n">legendPal</span> <span class="o">=</span> <span class="n">plot</span><span class="o">-&gt;</span><span class="n">legend</span><span class="p">()</span><span class="o">-&gt;</span><span class="n">palette</span><span class="p">();</span>
+<span class="n">legendPal</span><span class="p">.</span><span class="n">setColor</span><span class="p">(</span><span class="n">QPalette</span><span class="o">::</span><span class="n">Window</span><span class="p">,</span> <span class="n">QColor</span><span class="p">(</span><span class="mi">240</span><span class="p">,</span><span class="mi">240</span><span class="p">,</span><span class="mi">240</span><span class="p">));</span>
+<span class="n">plot</span><span class="o">-&gt;</span><span class="n">legend</span><span class="p">()</span><span class="o">-&gt;</span><span class="n">setPalette</span><span class="p">(</span><span class="n">legendPal</span><span class="p">);</span>
+<span class="n">plot</span><span class="o">-&gt;</span><span class="n">legend</span><span class="p">()</span><span class="o">-&gt;</span><span class="n">setAutoFillBackground</span><span class="p">(</span><span class="nb">true</span><span class="p">);</span></code></pre>
+</div>
+</div>
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Titel, Fußzeile und Achsentitel werden als <code>QwtText</code> gespeichert. Hat ein <code>QwtText</code> mit <code>QwtText::setColor()</code> bzw. <code>QwtText::setFont()</code> eine eigene Farbe oder einen eigenen Font erhalten, dann gelten immer diese - unabhängig von Palette, Widget-Font und Stylesheet.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect3">
+<h4 id="sec:stylingItems">14.2.7. Zeichenelemente</h4>
+<div class="paragraph">
+<p>Die Zeichenelemente innerhalb der Zeichenfläche kennen keine Palette. Hier werden die Farben direkt gesetzt:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Tabelle 4. Farbeigenschaften wichtiger Zeichenelemente</caption>
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Klasse</th>
+<th class="tableblock halign-left valign-top">Funktionen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtPlotCurve</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>setPen()</code>, <code>setBrush()</code>, Symbole mit <code>setSymbol()</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtPlotGrid</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>setMajorPen()</code>, <code>setMinorPen()</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtPlotMarker</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>setLinePen()</code>, Textfarbe über das <code>QwtText</code> in <code>setLabel()</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtPlotLegendItem</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>setTextPen()</code>, <code>setBackgroundBrush()</code>, <code>setBorderPen()</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtPlotZoomer</code>, <code>QwtPlotPicker</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>setRubberBandPen()</code>, <code>setTrackerPen()</code></p></td>
+</tr>
+</tbody>
+</table>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Zoomer und Picker sind streng genommen keine Zeichenelemente, sondern Kindobjekte der Zeichenfläche. Aber auch sie sind keine Widgets und beachten die Palette nicht.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>Eine Ausnahme sind Balkendiagramme: <code>QwtColumnSymbol</code> besitzt eine eigene Palette, welche in <a href="#sec:barPlots">Kapitel 7</a> beschrieben ist.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="sec:stylingDarkPalette">14.2.8. Globale Palette und dunkles Farbschema</h4>
+<div class="paragraph">
+<p>Man kann die Palette auch gleich für die gesamte Anwendung mit <code>QApplication::setPalette()</code> setzen und damit z.B. ein dunkles Farbschema realisieren:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="cpp"><span class="n">QPalette</span> <span class="n">dark</span><span class="p">;</span>
+<span class="n">dark</span><span class="p">.</span><span class="n">setColor</span><span class="p">(</span><span class="n">QPalette</span><span class="o">::</span><span class="n">Window</span><span class="p">,</span> <span class="n">QColor</span><span class="p">(</span><span class="mi">43</span><span class="p">,</span><span class="mi">45</span><span class="p">,</span><span class="mi">48</span><span class="p">));</span>
+<span class="n">dark</span><span class="p">.</span><span class="n">setColor</span><span class="p">(</span><span class="n">QPalette</span><span class="o">::</span><span class="n">Base</span><span class="p">,</span> <span class="n">QColor</span><span class="p">(</span><span class="mi">30</span><span class="p">,</span><span class="mi">31</span><span class="p">,</span><span class="mi">34</span><span class="p">));</span>
+<span class="n">dark</span><span class="p">.</span><span class="n">setColor</span><span class="p">(</span><span class="n">QPalette</span><span class="o">::</span><span class="n">WindowText</span><span class="p">,</span> <span class="n">QColor</span><span class="p">(</span><span class="mi">213</span><span class="p">,</span><span class="mi">216</span><span class="p">,</span><span class="mi">220</span><span class="p">));</span>
+<span class="n">dark</span><span class="p">.</span><span class="n">setColor</span><span class="p">(</span><span class="n">QPalette</span><span class="o">::</span><span class="n">Text</span><span class="p">,</span> <span class="n">QColor</span><span class="p">(</span><span class="mi">213</span><span class="p">,</span><span class="mi">216</span><span class="p">,</span><span class="mi">220</span><span class="p">));</span>
+<span class="c1">// ... weitere Rollen für Buttons, Auswahl, etc.</span>
+<span class="n">qApp</span><span class="o">-&gt;</span><span class="n">setPalette</span><span class="p">(</span><span class="n">dark</span><span class="p">);</span></code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>![](imgs/plotStyling6.png)</p>
+<p>Beim Diagramm ist das Ergebnis aber erstmal ernüchternd:</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="../images/Styling/PaletteDarkRaw.png" alt="PaletteDarkRaw">
+</div>
+<div class="title">Abbildung 84. Dunkle Anwendungspalette: Gitter und Kurven bleiben schwarz</div>
+</div>
+<div class="paragraph">
+<p>Titel, Achsen und Legendentexte sind korrekt, aber Gitter und Kurven werden weiterhin mit ihrem Standardstift in Schwarz gezeichnet. Diese Farben muss man selbst anpassen:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="cpp"><span class="n">grid</span><span class="o">-&gt;</span><span class="n">setPen</span><span class="p">(</span><span class="n">QColor</span><span class="p">(</span><span class="mi">90</span><span class="p">,</span><span class="mi">94</span><span class="p">,</span><span class="mi">100</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="n">Qt</span><span class="o">::</span><span class="n">DotLine</span><span class="p">);</span>
+<span class="n">curve1</span><span class="o">-&gt;</span><span class="n">setPen</span><span class="p">(</span><span class="n">QColor</span><span class="p">(</span><span class="s">"#4fc3f7"</span><span class="p">),</span> <span class="mi">2</span><span class="p">);</span>
+<span class="n">curve2</span><span class="o">-&gt;</span><span class="n">setPen</span><span class="p">(</span><span class="n">QColor</span><span class="p">(</span><span class="s">"#ffb74d"</span><span class="p">),</span> <span class="mi">2</span><span class="p">);</span>
+
+<span class="c1">// Zeichenfläche mit der Hintergrundfarbe von Eingabefeldern, ohne Rahmen</span>
+<span class="n">plot</span><span class="o">-&gt;</span><span class="n">setCanvasBackground</span><span class="p">(</span> <span class="n">plot</span><span class="o">-&gt;</span><span class="n">palette</span><span class="p">().</span><span class="n">brush</span><span class="p">(</span><span class="n">QPalette</span><span class="o">::</span><span class="n">Base</span><span class="p">)</span> <span class="p">);</span>
+<span class="n">qobject_cast</span><span class="o">&lt;</span><span class="n">QwtPlotCanvas</span><span class="o">*&gt;</span><span class="p">(</span><span class="n">plot</span><span class="o">-&gt;</span><span class="n">canvas</span><span class="p">())</span><span class="o">-&gt;</span><span class="n">setFrameStyle</span><span class="p">(</span><span class="n">QFrame</span><span class="o">::</span><span class="n">NoFrame</span><span class="p">);</span></code></pre>
+</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="../images/Styling/PaletteDark.png" alt="PaletteDark">
+</div>
+<div class="title">Abbildung 85. Dunkle Anwendungspalette mit angepassten Zeichenelementen</div>
+</div>
+<div class="admonitionblock caution">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-caution" title="Achtung"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Das Gleiche passiert auch ganz ohne eigenes Zutun: Neuere Qt-Versionen (ab 6.5) übernehmen je nach Plattform und Widget-Stil automatisch das dunkle Farbschema des Betriebssystems. Man sollte daher entweder alle Farben im Diagramm setzen, also auch den Hintergrund, oder die Farben der Zeichenelemente aus der Palette ableiten. Setzt man nur einen Teil fest, hat man auf manchen Rechnern plötzlich schwarze Kurven auf dunklem Grund.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="sec:stylingStylesheets">14.3. Verwendung von Stylesheets</h3>
+<div class="paragraph">
+<p>Durch Setzen von Stylesheets (global oder individuell für einzelne Widgets) kann man das Erscheinungsbild sehr differenziert verändern. Der große Vorteil: Das Aussehen steht nicht mehr verstreut im Quelltext, sondern zentral an einer Stelle und gilt für alle Diagramme der Anwendung.</p>
+</div>
+<div class="paragraph">
+<p>Ziel dieses Abschnitts ist ein Stylesheet, welches man einmal für die gesamte Anwendung setzt:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="cpp"><span class="n">QFile</span> <span class="nf">f</span><span class="p">(</span><span class="s">":/styles/light.qss"</span><span class="p">);</span>
+<span class="k">if</span> <span class="p">(</span><span class="n">f</span><span class="p">.</span><span class="n">open</span><span class="p">(</span><span class="n">QFile</span><span class="o">::</span><span class="n">ReadOnly</span><span class="p">))</span>
+	<span class="n">qApp</span><span class="o">-&gt;</span><span class="n">setStyleSheet</span><span class="p">(</span> <span class="n">QString</span><span class="o">::</span><span class="n">fromUtf8</span><span class="p">(</span><span class="n">f</span><span class="p">.</span><span class="n">readAll</span><span class="p">())</span> <span class="p">);</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Im Programm werden die Diagramme dann nur noch mit Inhalt gefüllt.</p>
+</div>
+<div class="sect3">
+<h4 id="_welche_eigenschaften_werden_unterstützt">14.3.1. Welche Eigenschaften werden unterstützt?</h4>
+<div class="paragraph">
+<p>Die Teilwidgets des <code>QwtPlot</code> verstehen die üblichen Eigenschaften, mit denen man auch andere Qt-Widgets anpasst - allerdings nicht alle im gleichen Umfang:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Tabelle 5. Unterstützte Stylesheet-Eigenschaften</caption>
+<colgroup>
+<col style="width: 23.0769%;">
+<col style="width: 15.3846%;">
+<col style="width: 15.3846%;">
+<col style="width: 15.3846%;">
+<col style="width: 15.3846%;">
+<col style="width: 15.3847%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Selektor</th>
+<th class="tableblock halign-left valign-top"><code>background</code></th>
+<th class="tableblock halign-left valign-top"><code>border</code></th>
+<th class="tableblock halign-left valign-top"><code>padding</code>, <code>margin</code></th>
+<th class="tableblock halign-left valign-top"><code>color</code></th>
+<th class="tableblock halign-left valign-top"><code>font</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtPlot</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">- <sup>(1)</sup></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">- <sup>(1)</sup></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtTextLabel</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtScaleWidget</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">nein <sup>(2)</sup></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja <sup>(3)</sup></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja <sup>(4)</sup></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtPlotCanvas</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtLegend</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">- <sup>(1)</sup></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">- <sup>(1)</sup></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtLegendLabel</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ja</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p><sup>(1)</sup> <code>color</code> und <code>font</code> werden <em>nicht</em> an die Teilwidgets vererbt. Sie müssen für <code>QwtTextLabel</code>, <code>QwtScaleWidget</code> und <code>QwtLegendLabel</code> gesetzt werden.</p>
+</div>
+<div class="paragraph">
+<p><sup>(2)</sup> Die Abstände werden bei der Berechnung des Achsenlayouts nicht berücksichtigt. Hintergrund und Rahmen passen dann nicht mehr zum Inhalt.</p>
+</div>
+<div class="paragraph">
+<p><sup>(3)</sup> <code>color</code> setzt die Farbrollen <code>Text</code> und <code>WindowText</code> gemeinsam. Unterschiedliche Farben für Zahlen und Teilstriche sind nur über die Palette möglich.</p>
+</div>
+<div class="paragraph">
+<p><sup>(4)</sup> gilt für die Zahlen, aber in der Regel nicht für den Achsentitel, siehe <a href="#sec:stylingQssAxes">Kapitel 14.3.5</a>.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_selektoren">14.3.2. Selektoren</h4>
+<div class="paragraph">
+<p>Über den <em>Selektor</em> legt man fest, für welche Widgets eine Regel gilt. Für Diagramme sind vor allem diese Varianten nützlich:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Tabelle 6. Nützliche Selektoren</caption>
+<colgroup>
+<col style="width: 44.4444%;">
+<col style="width: 55.5556%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Selektor</th>
+<th class="tableblock halign-left valign-top">Wirkung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtScaleWidget</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">alle Achsen (und abgeleitete Klassen)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>#QwtPlotAxisYLeft</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">nur die linke y-Achse, ausgewählt über den Objektnamen</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtPlot QwtLegendLabel</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">alle Legendeneinträge innerhalb eines <code>QwtPlot</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>#raumklima QwtScaleWidget</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">nur Achsen im Diagramm mit dem Objektnamen <code>raumklima</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtPlot[druck=true]</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">nur Diagramme, bei denen die Property <code>druck</code> auf <code>true</code> gesetzt ist</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Diagramme--MeinPlot</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Klasse <code>MeinPlot</code> im Namensraum <code>Diagramme</code> (<code>::</code> wird zu <code>--</code>)</p></td>
+</tr>
+</tbody>
+</table>
+<div class="admonitionblock caution">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-caution" title="Achtung"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Setzt man ein Stylesheet direkt für ein Widget und lässt den Selektor weg, gelten die Eigenschaften auch für <em>alle Kind-Widgets</em>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="cpp"><span class="c1">// So nicht!</span>
+<span class="n">plot</span><span class="o">-&gt;</span><span class="n">setStyleSheet</span><span class="p">(</span><span class="s">"border: 1px solid black; background: #eef2f7;"</span><span class="p">);</span>
+<span class="c1">// Besser: mit Selektor</span>
+<span class="n">plot</span><span class="o">-&gt;</span><span class="n">setStyleSheet</span><span class="p">(</span><span class="s">"QwtPlot { border: 1px solid black; background: #eef2f7; }"</span><span class="p">);</span></code></pre>
+</div>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>Im ersten Fall erhält jedes Teilwidget einen eigenen Rahmen, sogar die Bildlaufleisten der Legende:</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="../images/Styling/QssWithoutSelector.png" alt="QssWithoutSelector">
+</div>
+<div class="title">Abbildung 86. Stylesheet ohne Selektor: jedes Teilwidget bekommt einen Rahmen</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_diagramm_titel_und_fußzeile">14.3.3. Diagramm, Titel und Fußzeile</h4>
+<div class="paragraph">
+<p>Für das <code>QwtPlot</code> selbst setzt man Hintergrund, Rahmen und Abstände. Ein <code>setAutoFillBackground(true)</code> ist hier nicht notwendig:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="css"><span class="nt">QwtPlot</span> <span class="p">{</span>
+	<span class="nl">background</span><span class="p">:</span> <span class="nx">white</span><span class="p">;</span>
+	<span class="nl">border</span><span class="p">:</span> <span class="m">1px</span> <span class="nb">solid</span> <span class="nx">#c5ccd3</span><span class="p">;</span>
+	<span class="nl">border-radius</span><span class="p">:</span> <span class="m">8px</span><span class="p">;</span>
+	<span class="nl">padding</span><span class="p">:</span> <span class="m">10px</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="nt">QwtPlot</span> <span class="nf">#QwtPlotTitle</span> <span class="p">{</span>
+	<span class="nl">color</span><span class="p">:</span> <span class="nx">#1f3b57</span><span class="p">;</span>
+	<span class="nl">font-size</span><span class="p">:</span> <span class="m">13pt</span><span class="p">;</span>
+	<span class="nl">font-weight</span><span class="p">:</span> <span class="nb">bold</span><span class="p">;</span>
+	<span class="nl">padding-bottom</span><span class="p">:</span> <span class="m">6px</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="nt">QwtPlot</span> <span class="nf">#QwtPlotFooter</span> <span class="p">{</span>
+	<span class="nl">color</span><span class="p">:</span> <span class="nx">#7a848e</span><span class="p">;</span>
+	<span class="nl">font-size</span><span class="p">:</span> <span class="m">8pt</span><span class="p">;</span>
+	<span class="nl">font-style</span><span class="p">:</span> <span class="nb">italic</span><span class="p">;</span>
+<span class="p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Titel und Fußzeile sind beide vom Typ <code>QwtTextLabel</code> und werden daher über den Objektnamen unterschieden. Anders als <code>setContentsMargins()</code> liegt <code>padding</code> <em>innerhalb</em> des Rahmens. Für den äußeren Abstand gibt es <code>margin</code>.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_zeichenfläche">14.3.4. Zeichenfläche</h4>
+<div class="paragraph">
+<p>Rahmen, abgerundete Ecken und Farbverläufe lassen sich im Stylesheet deutlich kürzer beschreiben als im Quelltext:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="css"><span class="nt">QwtPlotCanvas</span> <span class="p">{</span>
+	<span class="nl">border</span><span class="p">:</span> <span class="m">1px</span> <span class="nb">solid</span> <span class="nx">black</span><span class="p">;</span>
+	<span class="nl">border-radius</span><span class="p">:</span> <span class="m">15px</span><span class="p">;</span>
+	<span class="nl">background</span><span class="p">:</span> <span class="n">qlineargradient</span><span class="p">(</span><span class="n">x1</span><span class="p">:</span> <span class="m">0</span><span class="p">,</span> <span class="n">y1</span><span class="p">:</span> <span class="m">0</span><span class="p">,</span> <span class="n">x2</span><span class="p">:</span> <span class="m">0</span><span class="p">,</span> <span class="n">y2</span><span class="p">:</span> <span class="m">1</span><span class="p">,</span>
+		<span class="n">stop</span><span class="p">:</span> <span class="m">0</span> <span class="nx">LemonChiffon</span><span class="p">,</span> <span class="n">stop</span><span class="p">:</span> <span class="m">1</span> <span class="nx">PaleGoldenrod</span><span class="p">);</span>
+<span class="p">}</span></code></pre>
+</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="../images/Styling/QssCanvas.png" alt="QssCanvas">
+</div>
+<div class="title">Abbildung 87. Zeichenfläche mit Farbverlauf und abgerundeten Ecken</div>
+</div>
+<div class="paragraph">
+<p>Kurven und Gitter werden dabei an den abgerundeten Ecken korrekt abgeschnitten.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Ist im Stylesheet ein Hintergrund für <code>QwtPlotCanvas</code> festgelegt, dann bleibt ein Aufruf von <code>setCanvasBackground()</code> wirkungslos.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect3">
+<h4 id="sec:stylingQssAxes">14.3.5. Achsen</h4>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="css"><span class="c">/* alle Achsen */</span>
+<span class="nt">QwtScaleWidget</span> <span class="p">{</span>
+	<span class="nl">color</span><span class="p">:</span> <span class="nx">#44505c</span><span class="p">;</span>
+	<span class="nl">font-size</span><span class="p">:</span> <span class="m">8pt</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c">/* linke Achse mit anderer Farbe */</span>
+<span class="nf">#QwtPlotAxisYLeft</span> <span class="p">{</span>
+	<span class="nl">color</span><span class="p">:</span> <span class="nx">#c8321e</span><span class="p">;</span>
+<span class="p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Die Farbe gilt für die gesamte Achse, inklusive Achsentitel. Die Schriftgröße wirkt jedoch nur auf die Zahlen: Qwt gibt dem Achsentitel bereits beim Erstellen des <code>QwtPlot</code> einen eigenen, fetten Font mit 12pt, und dieser hat Vorrang vor dem Stylesheet.</p>
+</div>
+<div class="paragraph">
+<p>Soll der Titel den Font aus dem Stylesheet übernehmen, übergibt man ein neues <code>QwtText</code>-Objekt ohne eigenen Font:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="cpp"><span class="c1">// Achsentitel behält den voreingestellten Font (fett, 12pt)</span>
+<span class="n">plot</span><span class="o">-&gt;</span><span class="n">setAxisTitle</span><span class="p">(</span><span class="n">QwtPlot</span><span class="o">::</span><span class="n">xBottom</span><span class="p">,</span> <span class="s">"Zeit [s]"</span><span class="p">);</span>
+<span class="c1">// Achsentitel verwendet den gleichen Font wie die Zahlen</span>
+<span class="n">plot</span><span class="o">-&gt;</span><span class="n">setAxisTitle</span><span class="p">(</span><span class="n">QwtPlot</span><span class="o">::</span><span class="n">xBottom</span><span class="p">,</span> <span class="n">QwtText</span><span class="p">(</span><span class="s">"Zeit [s]"</span><span class="p">));</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Einen vom Stylesheet gesteuerten, aber von den Zahlen abweichenden Font für den Achsentitel erhält man nur über eine eigene Property (<a href="#sec:stylingProperties">Kapitel 14.3.7</a>).</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_legende">14.3.6. Legende</h4>
+<div class="paragraph">
+<p>Die Legende besteht aus dem Rahmenwidget <code>QwtLegend</code> und je einem <code>QwtLegendLabel</code> pro Eintrag. Hintergrund und Rahmen der gesamten Legende setzt man beim <code>QwtLegend</code>, Schrift und Textfarbe beim <code>QwtLegendLabel</code>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="css"><span class="nt">QwtLegend</span> <span class="p">{</span>
+	<span class="nl">background</span><span class="p">:</span> <span class="nx">#f4f6f8</span><span class="p">;</span>
+	<span class="nl">border</span><span class="p">:</span> <span class="m">1px</span> <span class="nb">solid</span> <span class="nx">#c5ccd3</span><span class="p">;</span>
+	<span class="nl">border-radius</span><span class="p">:</span> <span class="m">6px</span><span class="p">;</span>
+	<span class="nl">padding</span><span class="p">:</span> <span class="m">4px</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="nt">QwtLegendLabel</span> <span class="p">{</span>
+	<span class="nl">color</span><span class="p">:</span> <span class="nx">#44505c</span><span class="p">;</span>
+	<span class="nl">font-size</span><span class="p">:</span> <span class="m">9pt</span><span class="p">;</span>
+	<span class="nl">padding</span><span class="p">:</span> <span class="m">2px</span><span class="p">;</span>
+	<span class="nl">border-radius</span><span class="p">:</span> <span class="m">4px</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c">/* Hervorhebung unter dem Mauszeiger, nützlich bei anklickbaren Einträgen */</span>
+<span class="nt">QwtLegendLabel</span><span class="nd">:hover</span> <span class="p">{</span>
+	<span class="nl">background</span><span class="p">:</span> <span class="nx">#dde6ef</span><span class="p">;</span>
+<span class="p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Die Farbsymbole vor den Texten werden von den Zeichenelementen selbst erzeugt (siehe <a href="#sec:legend">Kapitel 9</a>) und lassen sich daher nicht über das Stylesheet anpassen.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="sec:stylingProperties">14.3.7. Zeichenelemente über eigene Properties anpassen</h4>
+<div class="paragraph">
+<p>Bis hierhin fehlt noch der eigentliche Inhalt des Diagramms: Kurven, Gitter und Markierungen sind für Stylesheets unsichtbar. Es gibt aber einen eleganten Ausweg, denn in einem Stylesheet kann man mit <code>qproperty-&lt;name&gt;</code> beliebige Qt-Properties eines Widgets setzen.</p>
+</div>
+<div class="paragraph">
+<p>Man leitet also eine eigene Klasse von <code>QwtPlot</code> ab, die die Eigenschaften der Zeichenelemente als Properties anbietet:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="cpp"><span class="k">class</span> <span class="nc">StyledPlot</span> <span class="o">:</span> <span class="k">public</span> <span class="n">QwtPlot</span> <span class="p">{</span>
+	<span class="n">Q_OBJECT</span>
+	<span class="n">Q_PROPERTY</span><span class="p">(</span><span class="n">QColor</span> <span class="n">gridMajorColor</span> <span class="n">READ</span> <span class="n">gridMajorColor</span> <span class="n">WRITE</span> <span class="n">setGridMajorColor</span><span class="p">)</span>
+	<span class="n">Q_PROPERTY</span><span class="p">(</span><span class="n">QColor</span> <span class="n">gridMinorColor</span> <span class="n">READ</span> <span class="n">gridMinorColor</span> <span class="n">WRITE</span> <span class="n">setGridMinorColor</span><span class="p">)</span>
+	<span class="n">Q_PROPERTY</span><span class="p">(</span><span class="n">QColor</span> <span class="n">markerColor</span> <span class="n">READ</span> <span class="n">markerColor</span> <span class="n">WRITE</span> <span class="n">setMarkerColor</span><span class="p">)</span>
+	<span class="n">Q_PROPERTY</span><span class="p">(</span><span class="n">QColor</span> <span class="n">pickerColor</span> <span class="n">READ</span> <span class="n">pickerColor</span> <span class="n">WRITE</span> <span class="n">setPickerColor</span><span class="p">)</span>
+	<span class="n">Q_PROPERTY</span><span class="p">(</span><span class="n">QString</span> <span class="n">curveColors</span> <span class="n">READ</span> <span class="n">curveColors</span> <span class="n">WRITE</span> <span class="n">setCurveColors</span><span class="p">)</span>
+	<span class="n">Q_PROPERTY</span><span class="p">(</span><span class="kt">double</span> <span class="n">curveWidth</span> <span class="n">READ</span> <span class="n">curveWidth</span> <span class="n">WRITE</span> <span class="n">setCurveWidth</span><span class="p">)</span>
+	<span class="n">Q_PROPERTY</span><span class="p">(</span><span class="kt">int</span> <span class="n">axisTitleSize</span> <span class="n">READ</span> <span class="n">axisTitleSize</span> <span class="n">WRITE</span> <span class="n">setAxisTitleSize</span><span class="p">)</span>
+<span class="nl">public:</span>
+	<span class="k">explicit</span> <span class="n">StyledPlot</span><span class="p">(</span><span class="n">QWidget</span> <span class="o">*</span> <span class="n">parent</span> <span class="o">=</span> <span class="nb">nullptr</span><span class="p">);</span>
+
+	<span class="n">QColor</span> <span class="n">gridMajorColor</span><span class="p">()</span> <span class="k">const</span> <span class="p">{</span> <span class="k">return</span> <span class="n">m_gridMajorColor</span><span class="p">;</span> <span class="p">}</span>
+	<span class="kt">void</span> <span class="nf">setGridMajorColor</span><span class="p">(</span><span class="k">const</span> <span class="n">QColor</span> <span class="o">&amp;</span> <span class="n">c</span><span class="p">)</span> <span class="p">{</span> <span class="n">m_gridMajorColor</span> <span class="o">=</span> <span class="n">c</span><span class="p">;</span> <span class="n">applyItemStyle</span><span class="p">();</span> <span class="p">}</span>
+	<span class="c1">// ... und so weiter für die anderen Properties</span>
+
+<span class="k">protected</span><span class="o">:</span>
+	<span class="kt">void</span> <span class="n">changeEvent</span><span class="p">(</span><span class="n">QEvent</span> <span class="o">*</span> <span class="n">event</span><span class="p">)</span> <span class="k">override</span><span class="p">;</span>
+
+<span class="k">private</span><span class="o">:</span>
+	<span class="c1">// Überträgt alle gesetzten Properties auf die Zeichenelemente</span>
+	<span class="kt">void</span> <span class="nf">applyItemStyle</span><span class="p">();</span>
+
+	<span class="n">QColor</span> <span class="n">m_gridMajorColor</span><span class="p">;</span>
+	<span class="c1">// ...</span>
+<span class="p">};</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Im Stylesheet kann man diese Properties nun verwenden:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="css"><span class="nt">StyledPlot</span> <span class="p">{</span>
+	<span class="py">qproperty-gridMajorColor</span><span class="p">:</span> <span class="nx">#c5ccd3</span><span class="p">;</span>
+	<span class="py">qproperty-gridMinorColor</span><span class="p">:</span> <span class="nx">#dde2e7</span><span class="p">;</span>
+	<span class="py">qproperty-curveColors</span><span class="p">:</span> <span class="s1">"#1f77b4 #d6541f #2c9a4b"</span><span class="p">;</span>
+	<span class="py">qproperty-curveWidth</span><span class="p">:</span> <span class="m">2</span><span class="p">;</span>
+	<span class="py">qproperty-markerColor</span><span class="p">:</span> <span class="nx">#8a3ab9</span><span class="p">;</span>
+	<span class="py">qproperty-pickerColor</span><span class="p">:</span> <span class="nx">#1f3b57</span><span class="p">;</span>
+	<span class="py">qproperty-axisTitleSize</span><span class="p">:</span> <span class="m">9</span><span class="p">;</span>
+<span class="p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Die Kurvenfarben werden als Zeichenkette mit einer Liste von Farben übergeben, die den Kurven der Reihe nach zugewiesen werden. So muss man nicht für jede Kurve eine eigene Property anlegen.</p>
+</div>
+<div class="paragraph">
+<p>Die eigentliche Arbeit erledigt die Funktion <code>applyItemStyle()</code>. Sie holt sich mit <code>itemList()</code> alle Zeichenelemente eines Typs und passt diese an. Hier der Ausschnitt für die Kurven:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="cpp"><span class="kt">void</span> <span class="n">StyledPlot</span><span class="o">::</span><span class="n">applyItemStyle</span><span class="p">()</span> <span class="p">{</span>
+	<span class="c1">// ...</span>
+
+	<span class="c1">// Kurven: Farben der Reihe nach vergeben</span>
+	<span class="k">const</span> <span class="n">QStringList</span> <span class="n">colors</span> <span class="o">=</span> <span class="n">m_curveColors</span><span class="p">.</span><span class="n">split</span><span class="p">(</span><span class="sc">' '</span><span class="p">);</span>
+	<span class="kt">int</span> <span class="n">index</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span>
+	<span class="k">for</span> <span class="p">(</span><span class="n">QwtPlotItem</span> <span class="o">*</span> <span class="n">item</span> <span class="o">:</span> <span class="n">itemList</span><span class="p">(</span><span class="n">QwtPlotItem</span><span class="o">::</span><span class="n">Rtti_PlotCurve</span><span class="p">))</span> <span class="p">{</span>
+		<span class="n">QwtPlotCurve</span> <span class="o">*</span> <span class="n">curve</span> <span class="o">=</span> <span class="k">static_cast</span><span class="o">&lt;</span><span class="n">QwtPlotCurve</span> <span class="o">*&gt;</span><span class="p">(</span><span class="n">item</span><span class="p">);</span>
+		<span class="n">QPen</span> <span class="n">pen</span> <span class="o">=</span> <span class="n">curve</span><span class="o">-&gt;</span><span class="n">pen</span><span class="p">();</span>
+		<span class="k">const</span> <span class="n">QColor</span> <span class="n">color</span><span class="p">(</span><span class="n">colors</span><span class="p">[</span><span class="n">index</span><span class="o">++</span> <span class="o">%</span> <span class="n">colors</span><span class="p">.</span><span class="n">count</span><span class="p">()]);</span>
+		<span class="k">if</span> <span class="p">(</span><span class="n">color</span><span class="p">.</span><span class="n">isValid</span><span class="p">())</span>
+			<span class="n">pen</span><span class="p">.</span><span class="n">setColor</span><span class="p">(</span><span class="n">color</span><span class="p">);</span>
+		<span class="k">if</span> <span class="p">(</span><span class="n">m_curveWidth</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span>
+			<span class="n">pen</span><span class="p">.</span><span class="n">setWidthF</span><span class="p">(</span><span class="n">m_curveWidth</span><span class="p">);</span>
+		<span class="n">curve</span><span class="o">-&gt;</span><span class="n">setPen</span><span class="p">(</span><span class="n">pen</span><span class="p">);</span>
+	<span class="p">}</span>
+
+	<span class="c1">// ...</span>
+<span class="p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Jetzt fehlen noch zwei Kleinigkeiten. Kurven können auch erst <em>nach</em> dem Auswerten des Stylesheets hinzugefügt werden, und nach einem Wechsel des Stylesheets muss das Diagramm neu gezeichnet werden:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="cpp"><span class="n">StyledPlot</span><span class="o">::</span><span class="n">StyledPlot</span><span class="p">(</span><span class="n">QWidget</span> <span class="o">*</span> <span class="n">parent</span><span class="p">)</span> <span class="o">:</span>
+	<span class="n">QwtPlot</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
+<span class="p">{</span>
+	<span class="c1">// auch nachträglich hinzugefügte Zeichenelemente sollen das Styling erhalten</span>
+	<span class="n">connect</span><span class="p">(</span><span class="k">this</span><span class="p">,</span> <span class="o">&amp;</span><span class="n">QwtPlot</span><span class="o">::</span><span class="n">itemAttached</span><span class="p">,</span> <span class="k">this</span><span class="p">,</span> <span class="p">[</span><span class="k">this</span><span class="p">](</span><span class="n">QwtPlotItem</span> <span class="o">*</span><span class="p">,</span> <span class="kt">bool</span> <span class="n">on</span><span class="p">)</span> <span class="p">{</span>
+		<span class="k">if</span> <span class="p">(</span><span class="n">on</span><span class="p">)</span>
+			<span class="n">applyItemStyle</span><span class="p">();</span>
+	<span class="p">});</span>
+<span class="p">}</span>
+
+
+<span class="kt">void</span> <span class="n">StyledPlot</span><span class="o">::</span><span class="n">changeEvent</span><span class="p">(</span><span class="n">QEvent</span> <span class="o">*</span> <span class="n">event</span><span class="p">)</span> <span class="p">{</span>
+	<span class="n">QwtPlot</span><span class="o">::</span><span class="n">changeEvent</span><span class="p">(</span><span class="n">event</span><span class="p">);</span>
+	<span class="k">if</span> <span class="p">(</span><span class="n">event</span><span class="o">-&gt;</span><span class="n">type</span><span class="p">()</span> <span class="o">==</span> <span class="n">QEvent</span><span class="o">::</span><span class="n">StyleChange</span><span class="p">)</span>
+		<span class="n">replot</span><span class="p">();</span>
+<span class="p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Die vollständige Klasse, inklusive Gitter, Markierungen, Zoomer und Achsentitel, ist im Beispielprojekt <code>code/PlotStyling</code> enthalten.</p>
+</div>
+<div class="admonitionblock caution">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-caution" title="Achtung"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Eine solche Property sollte nur Zeichenelemente und <code>QwtText</code>-Objekte verändern, nicht aber Paletten oder Fonts der Teilwidgets. Bei einem Wechsel des Stylesheets setzt Qt diese nämlich nach dem Aufruf der Property-Funktion wieder zurück.</p>
+</div>
+<div class="paragraph">
+<p>Das betrifft auch die im <code>QwtPlot</code> bereits vorhandene Property <code>canvasBackground</code>. Die Regel <code>QwtPlot { qproperty-canvasBackground: white; }</code> funktioniert zwar beim ersten Mal, die Farbe bleibt aber bei einem späteren Wechsel des Stylesheets stehen. Besser ist <code>QwtPlotCanvas { background: white; }</code>.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect3">
+<h4 id="sec:stylingAppStylesheet">14.3.8. Ein vollständiges App-Stylesheet</h4>
+<div class="paragraph">
+<p>Zusammengesetzt ergibt sich damit ein Stylesheet, welches alle wesentlichen Eigenschaften des Diagramms festlegt:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="css"><span class="c">/* ---- Diagrammwidget ---- */</span>
+<span class="nt">QwtPlot</span> <span class="p">{</span>
+	<span class="nl">background</span><span class="p">:</span> <span class="nx">white</span><span class="p">;</span>
+	<span class="nl">border</span><span class="p">:</span> <span class="m">1px</span> <span class="nb">solid</span> <span class="nx">#c5ccd3</span><span class="p">;</span>
+	<span class="nl">border-radius</span><span class="p">:</span> <span class="m">8px</span><span class="p">;</span>
+	<span class="nl">padding</span><span class="p">:</span> <span class="m">10px</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c">/* ---- Titel und Fußzeile ---- */</span>
+<span class="nt">QwtPlot</span> <span class="nf">#QwtPlotTitle</span> <span class="p">{</span>
+	<span class="nl">color</span><span class="p">:</span> <span class="nx">#1f3b57</span><span class="p">;</span>
+	<span class="nl">font-size</span><span class="p">:</span> <span class="m">13pt</span><span class="p">;</span>
+	<span class="nl">font-weight</span><span class="p">:</span> <span class="nb">bold</span><span class="p">;</span>
+	<span class="nl">padding-bottom</span><span class="p">:</span> <span class="m">6px</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="nt">QwtPlot</span> <span class="nf">#QwtPlotFooter</span> <span class="p">{</span>
+	<span class="nl">color</span><span class="p">:</span> <span class="nx">#7a848e</span><span class="p">;</span>
+	<span class="nl">font-size</span><span class="p">:</span> <span class="m">8pt</span><span class="p">;</span>
+	<span class="nl">font-style</span><span class="p">:</span> <span class="nb">italic</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c">/* ---- Achsen ---- */</span>
+<span class="nt">QwtPlot</span> <span class="nt">QwtScaleWidget</span> <span class="p">{</span>
+	<span class="nl">color</span><span class="p">:</span> <span class="nx">#44505c</span><span class="p">;</span>
+	<span class="nl">font-size</span><span class="p">:</span> <span class="m">8pt</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c">/* ---- Zeichenfläche ---- */</span>
+<span class="nt">QwtPlot</span> <span class="nt">QwtPlotCanvas</span> <span class="p">{</span>
+	<span class="nl">background</span><span class="p">:</span> <span class="n">qlineargradient</span><span class="p">(</span><span class="n">x1</span><span class="p">:</span> <span class="m">0</span><span class="p">,</span> <span class="n">y1</span><span class="p">:</span> <span class="m">0</span><span class="p">,</span> <span class="n">x2</span><span class="p">:</span> <span class="m">0</span><span class="p">,</span> <span class="n">y2</span><span class="p">:</span> <span class="m">1</span><span class="p">,</span>
+		<span class="n">stop</span><span class="p">:</span> <span class="m">0</span> <span class="nx">#ffffff</span><span class="p">,</span> <span class="n">stop</span><span class="p">:</span> <span class="m">1</span> <span class="nx">#edf2f7</span><span class="p">);</span>
+	<span class="nl">border</span><span class="p">:</span> <span class="m">1px</span> <span class="nb">solid</span> <span class="nx">#8a96a3</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c">/* ---- Legende ---- */</span>
+<span class="nt">QwtPlot</span> <span class="nt">QwtLegendLabel</span> <span class="p">{</span>
+	<span class="nl">color</span><span class="p">:</span> <span class="nx">#44505c</span><span class="p">;</span>
+	<span class="nl">font-size</span><span class="p">:</span> <span class="m">9pt</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c">/* ---- Zeichenelemente (Properties der Klasse StyledPlot) ---- */</span>
+<span class="nt">StyledPlot</span> <span class="p">{</span>
+	<span class="py">qproperty-gridMajorColor</span><span class="p">:</span> <span class="nx">#c5ccd3</span><span class="p">;</span>
+	<span class="py">qproperty-gridMinorColor</span><span class="p">:</span> <span class="nx">#dde2e7</span><span class="p">;</span>
+	<span class="py">qproperty-curveColors</span><span class="p">:</span> <span class="s1">"#1f77b4 #d6541f #2c9a4b"</span><span class="p">;</span>
+	<span class="py">qproperty-curveWidth</span><span class="p">:</span> <span class="m">2</span><span class="p">;</span>
+	<span class="py">qproperty-markerColor</span><span class="p">:</span> <span class="nx">#8a3ab9</span><span class="p">;</span>
+	<span class="py">qproperty-pickerColor</span><span class="p">:</span> <span class="nx">#1f3b57</span><span class="p">;</span>
+	<span class="py">qproperty-axisTitleSize</span><span class="p">:</span> <span class="m">9</span><span class="p">;</span>
+<span class="p">}</span></code></pre>
+</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="../images/Styling/StyledLight.png" alt="StyledLight">
+</div>
+<div class="title">Abbildung 88. Diagramm mit hellem App-Stylesheet</div>
+</div>
+<div class="paragraph">
+<p>Für die dunkle Variante tauscht man nur die Farben aus. Am Quelltext des Diagramms ändert sich nichts:</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="../images/Styling/StyledDark.png" alt="StyledDark">
+</div>
+<div class="title">Abbildung 89. Das gleiche Diagramm mit dunklem App-Stylesheet</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="sec:stylingGeneralRules">14.3.9. Zusammenspiel mit allgemeinen Regeln</h4>
+<div class="paragraph">
+<p>Häufig enthält das Stylesheet einer Anwendung auch allgemeine Regeln für alle Widgets, z.B.:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="css"><span class="nt">QWidget</span> <span class="p">{</span>
+	<span class="nl">background</span><span class="p">:</span> <span class="nx">#2b2d30</span><span class="p">;</span>
+	<span class="nl">color</span><span class="p">:</span> <span class="nx">#d5d8dc</span><span class="p">;</span>
+<span class="p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Diese gelten dann auch für alle Teilwidgets des <code>QwtPlot</code>. Achsen, Titel und Legende übermalen dadurch den Hintergrund des Diagramms. Das hebt man mit einer weiteren Regel wieder auf:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="css"><span class="nt">QwtPlot</span> <span class="p">{</span>
+	<span class="nl">background</span><span class="p">:</span> <span class="nx">#1e1f22</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c">/* Hintergrundfarbe der QWidget-Regel für alle Teilwidgets wieder aufheben */</span>
+<span class="nt">QwtPlot</span> <span class="nt">QWidget</span> <span class="p">{</span>
+	<span class="nl">background</span><span class="p">:</span> <span class="nb">transparent</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c">/* Muss spezifischer sein als "QwtPlotCanvas" allein */</span>
+<span class="nt">QwtPlot</span> <span class="nt">QwtPlotCanvas</span> <span class="p">{</span>
+	<span class="nl">background</span><span class="p">:</span> <span class="nx">#2b2d30</span><span class="p">;</span>
+<span class="p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Wie bei CSS gewinnt die <em>spezifischere</em> Regel. <code>QwtPlot QWidget</code> besteht aus zwei Klassennamen und hat daher Vorrang vor einem einfachen <code>QwtPlotCanvas</code>. Deshalb ist im vollständigen Stylesheet oben allen Selektoren ein <code>QwtPlot</code> vorangestellt.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_umschalten_zur_laufzeit">14.3.10. Umschalten zur Laufzeit</h4>
+<div class="paragraph">
+<p>Zum Umschalten ruft man einfach erneut <code>qApp-&gt;setStyleSheet()</code> mit dem neuen Stylesheet auf. Dabei gibt es zwei Dinge zu beachten:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Verwendet man das normale <code>QwtPlot</code> statt einer abgeleiteten Klasse wie <code>StyledPlot</code>, dann muss man danach für jedes Diagramm <code>replot()</code> aufrufen. Sonst zeigt die Zeichenfläche weiterhin den alten, gepufferten Inhalt an.</p>
+</li>
+<li>
+<p>Mit <code>qproperty-</code> gesetzte Werte werden nicht zurückgesetzt, wenn sie im neuen Stylesheet fehlen. Alle Stylesheets sollten daher die gleichen Properties setzen.</p>
+</li>
+</ul>
+</div>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Farben und Fonts sollte man entweder im Stylesheet <em>oder</em> im Quelltext setzen, aber nicht beides mischen. Das Stylesheet wird erst ausgewertet, wenn das Widget das erste Mal angezeigt wird, und überschreibt dann alle vorher mit <code>setPalette()</code>, <code>setFont()</code> oder <code>setAxisFont()</code> gesetzten Werte. Ruft man diese Funktionen <em>danach</em> auf, gelten zunächst die neuen Werte - bis zum nächsten Wechsel des Stylesheets.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect3">
+<h4 id="sec:stylingExport">14.3.11. Stylesheets und Export</h4>
+<div class="paragraph">
+<p>Der <code>QwtPlotRenderer</code> (siehe <a href="#sec:print">Kapitel 15</a>) berücksichtigt Stylesheets weitgehend, jedoch mit Einschränkungen:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Hintergrund und Rahmen von Achsen, Titel und Fußzeile werden nicht exportiert. Farben und Fonts der Texte sowie Hintergrund und Rahmen von <code>QwtPlot</code>, Zeichenfläche und Legende dagegen schon.</p>
+</li>
+<li>
+<p>Wird ein Diagramm exportiert, das <em>nie angezeigt</em> wurde, dann wurde das Stylesheet noch gar nicht ausgewertet. Das muss man vor dem Export selbst anstoßen:</p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="cpp"><span class="c1">// Auswertung des Stylesheets für das Diagramm und alle Teilwidgets erzwingen</span>
+<span class="n">plot</span><span class="o">-&gt;</span><span class="n">ensurePolished</span><span class="p">();</span>
+<span class="k">for</span> <span class="p">(</span><span class="n">QWidget</span> <span class="o">*</span> <span class="n">w</span> <span class="o">:</span> <span class="n">plot</span><span class="o">-&gt;</span><span class="n">findChildren</span><span class="o">&lt;</span><span class="n">QWidget</span><span class="o">*&gt;</span><span class="p">())</span>
+	<span class="n">w</span><span class="o">-&gt;</span><span class="n">ensurePolished</span><span class="p">();</span></code></pre>
+</div>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Eigentlich sollte <code>ensurePolished()</code> auch alle Kind-Widgets mit einschließen. Dabei werden jedoch Kinder von bereits ausgewerteten Widgets übersprungen, wodurch die nachträglich erstellten Legendeneinträge fehlen können. Daher die zusätzliche Schleife.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>Ein dunkles Diagramm möchte man in der Regel nicht drucken. Hier hilft es, dass das Stylesheet eines einzelnen Widgets immer Vorrang vor dem App-Stylesheet hat. Man setzt also nur für den Export das helle Stylesheet:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="cpp"><span class="c1">// lightStyleSheet enthält den Inhalt der Datei light.qss</span>
+<span class="n">plot</span><span class="o">-&gt;</span><span class="n">setStyleSheet</span><span class="p">(</span><span class="n">lightStyleSheet</span><span class="p">);</span>
+<span class="n">renderer</span><span class="p">.</span><span class="n">render</span><span class="p">(</span><span class="n">plot</span><span class="p">,</span> <span class="o">&amp;</span><span class="n">painter</span><span class="p">,</span> <span class="n">imageRect</span><span class="p">);</span>
+<span class="c1">// wieder das App-Stylesheet verwenden</span>
+<span class="n">plot</span><span class="o">-&gt;</span><span class="n">setStyleSheet</span><span class="p">(</span><span class="n">QString</span><span class="p">());</span></code></pre>
+</div>
 </div>
 <div style="page-break-after: always;"></div>
 </div>
@@ -5225,7 +6309,7 @@ Einerseits kann man ein <code>QwtText</code> Objekt erstellen, diesen individuel
 <div class="content">
 <img src="../images/Print/Tutorial1_f.png" alt="Tutorial1 f">
 </div>
-<div class="title">Abbildung 78. 1-zu-1 Kopie des Plot, exportiert in ein PNG-Bild</div>
+<div class="title">Abbildung 90. 1-zu-1 Kopie des Plot, exportiert in ein PNG-Bild</div>
 </div>
 <div class="admonitionblock tip">
 <table>
@@ -5303,7 +6387,7 @@ Einerseits kann man ein <code>QwtText</code> Objekt erstellen, diesen individuel
 <div class="content">
 <img src="../images/Print/Tutorial1_h.png" alt="Tutorial1 h">
 </div>
-<div class="title">Abbildung 79. Plot in höherer Auflösung abgespeichert</div>
+<div class="title">Abbildung 91. Plot in höherer Auflösung abgespeichert</div>
 </div>
 <div class="admonitionblock important">
 <table>
@@ -5496,7 +6580,7 @@ Einerseits kann man ein <code>QwtText</code> Objekt erstellen, diesen individuel
 <div class="content">
 <img src="../images/Print/Tutorial1_export1.png" alt="Tutorial1 export1">
 </div>
-<div class="title">Abbildung 80. Plot ohne Widget-Hintergrund (Rand), ohne Zeichenflächenhintergrund und ohne Rahmen</div>
+<div class="title">Abbildung 92. Plot ohne Widget-Hintergrund (Rand), ohne Zeichenflächenhintergrund und ohne Rahmen</div>
 </div>
 <div class="paragraph">
 <p>Zusätzlich könnte man noch weitere Dinge ausblenden:</p>
@@ -5526,7 +6610,7 @@ Einerseits kann man ein <code>QwtText</code> Objekt erstellen, diesen individuel
 <div class="content">
 <img src="../images/Print/Tutorial1_export2.png" alt="Tutorial1 export2">
 </div>
-<div class="title">Abbildung 81. Plot gerendert im Layoutmodus <em>FrameWithScales</em></div>
+<div class="title">Abbildung 93. Plot gerendert im Layoutmodus <em>FrameWithScales</em></div>
 </div>
 <div class="paragraph">
 <p>Die linke untere Ecke des Diagramms ist hier nicht direkt am Punkt (0, 0,001). Das kann man erzwingen, wenn man die Zeichenfläche an alle vier Achsen ausrichtet:</p>
@@ -5543,7 +6627,7 @@ Einerseits kann man ein <code>QwtText</code> Objekt erstellen, diesen individuel
 <div class="content">
 <img src="../images/Print/Tutorial1_export3.png" alt="Tutorial1 export3">
 </div>
-<div class="title">Abbildung 82. Plot mit ausgerichteten Skalen - typisches Plotlayout für den Export</div>
+<div class="title">Abbildung 94. Plot mit ausgerichteten Skalen - typisches Plotlayout für den Export</div>
 </div>
 </div>
 <div class="sect3">
@@ -5578,7 +6662,7 @@ Einerseits kann man ein <code>QwtText</code> Objekt erstellen, diesen individuel
 <div class="content">
 <img src="../images/Print/PDF-Export-Detail.png" alt="PDF Export Detail">
 </div>
-<div class="title">Abbildung 83. Vergrößerung des Vektorexports (PDF), Linien der Skalen werden als kosmetische Linien immer mit einem Pixel Breite gezeichnet</div>
+<div class="title">Abbildung 95. Vergrößerung des Vektorexports (PDF), Linien der Skalen werden als kosmetische Linien immer mit einem Pixel Breite gezeichnet</div>
 </div>
 <div class="paragraph">
 <p>Auch bei den Skalen darf man nicht vergessen, den Zeichenstift (<code>QPen</code>) entsprechend zu setzen.</p>
@@ -5620,13 +6704,13 @@ Analog gilt das auch, wenn mittels <code>QwtPlotRenderer</code> eine Pixelgrafik
 <div class="content">
 <img src="../images/Print/Export_plotA4.png" alt="Export plotA4">
 </div>
-<div class="title">Abbildung 84. Export in A4 Landscape Format</div>
+<div class="title">Abbildung 96. Export in A4 Landscape Format</div>
 </div>
 <div class="imageblock">
 <div class="content">
 <img src="../images/Print/Export_plotA5.png" alt="Export plotA5">
 </div>
-<div class="title">Abbildung 85. Export in A5 Landscape Format</div>
+<div class="title">Abbildung 97. Export in A5 Landscape Format</div>
 </div>
 <div class="paragraph">
 <p>Wie man gut sieht, sind Zeichenelemente und Schriftgrößen aufgrund der gleichen DPI-Zahl identisch groß. Durch die unterschiedliche Zielgröße wird aber das Diagramm unterschiedlich gelayouted und die Skalen anders berechnet.</p>
@@ -5687,7 +6771,7 @@ Daher sind diese Techniken mit Vorsicht zu genießen!</p>
 <div class="content">
 <img src="../images/Advanced/QwtSpline-class-hierarchy.png" alt="QwtSpline class hierarchy">
 </div>
-<div class="title">Abbildung 86. Kind-Klassen der Basisklasse <code>QwtSpline</code></div>
+<div class="title">Abbildung 98. Kind-Klassen der Basisklasse <code>QwtSpline</code></div>
 </div>
 <div class="paragraph">
 <p>Direkt zu verwenden sind die Klassen:</p>
@@ -5734,7 +6818,7 @@ Das erste Argument ist das Polygon mit den zu fittenden Stützstellen und das zw
 <div class="content">
 <img src="../images/Advanced/SplinePleasing.png" alt="SplinePleasing">
 </div>
-<div class="title">Abbildung 87. SplinePleasing: generiert mittels polygon() und mittels painterPath()</div>
+<div class="title">Abbildung 99. SplinePleasing: generiert mittels polygon() und mittels painterPath()</div>
 </div>
 <div class="paragraph">
 <p>Hineingezoomt erkennt man jedoch Unterschiede:</p>
@@ -5743,7 +6827,7 @@ Das erste Argument ist das Polygon mit den zu fittenden Stützstellen und das zw
 <div class="content">
 <img src="../images/Advanced/SplinePleasingZoom.png" alt="SplinePleasingZoom">
 </div>
-<div class="title">Abbildung 88. SplinePleasing: Unterschiede zwischen generiertem Spline-Polygon und PainterPath</div>
+<div class="title">Abbildung 100. SplinePleasing: Unterschiede zwischen generiertem Spline-Polygon und PainterPath</div>
 </div>
 <div class="paragraph">
 <p>Auch bei <code>QwtSplineLocal(QwtSplineLocal::PChip)</code> (mit testweise veränderten Stützstellen) sieht das so aus:</p>
@@ -5752,7 +6836,7 @@ Das erste Argument ist das Polygon mit den zu fittenden Stützstellen und das zw
 <div class="content">
 <img src="../images/Advanced/SplineLocal.png" alt="SplineLocal">
 </div>
-<div class="title">Abbildung 89. SplineLocal: generiert mittels polygon() und mittels painterPath()</div>
+<div class="title">Abbildung 101. SplineLocal: generiert mittels polygon() und mittels painterPath()</div>
 </div>
 <div class="paragraph">
 <p>Hineingezoomt erkennt man jedoch Unterschiede:</p>
@@ -5761,7 +6845,7 @@ Das erste Argument ist das Polygon mit den zu fittenden Stützstellen und das zw
 <div class="content">
 <img src="../images/Advanced/SplineLocalZoom.png" alt="SplineLocalZoom">
 </div>
-<div class="title">Abbildung 90. SplineLocal: Unterschiede zwischen generiertem Spline-Polygon und PainterPath</div>
+<div class="title">Abbildung 102. SplineLocal: Unterschiede zwischen generiertem Spline-Polygon und PainterPath</div>
 </div>
 <div class="admonitionblock important">
 <table>
@@ -5987,7 +7071,7 @@ c:\Qwt-6.3.0\doc\html - API Dokumentation (`index.html` in diesem Verzeichnis ö
 <div class="content">
 <img src="../images/Building/Tutorial1_ui1.png" alt="Tutorial1 ui1">
 </div>
-<div class="title">Abbildung 91. Widget mit Platzhalter-Widget für das Diagramm</div>
+<div class="title">Abbildung 103. Widget mit Platzhalter-Widget für das Diagramm</div>
 </div>
 <div class="paragraph">
 <p>Unter der Spinbox wurde ein <code>QWidget</code> eingefügt. Dieses soll nun als Platzhalter für das <code>QwtPlot</code> dienen. Dazu im Kontextmenü des Widgets die Option "Als Platzhalter für benutzerdefinierte Klasse festlegen&#8230;&#8203;" auswählen:</p>
@@ -6048,7 +7132,7 @@ c:\Qwt-6.3.0\doc\html - API Dokumentation (`index.html` in diesem Verzeichnis ö
 <div id="footer">
 <div id="footer-text">
 Version 2.1<br>
-Last updated 2026-09-04 12:24:37 +0200
+Last updated 2026-09-23 07:33:14 +0200
 </div>
 </div>
 </body>

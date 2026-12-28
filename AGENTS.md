@@ -12,7 +12,7 @@ for download.
 ## Repository layout
 
 - `book/de/` — active AsciiDoc source (German). All writing happens here.
-- `book/de-alt/` — old MkDocs-based version, no longer maintained.
+- `book/en/` — automatically translated AsciiDoc source (English). DO NOT WRITE NEW STUFF HERE, JUST UPDATE WHEN DE TEXT CHANGES.
 - `book/adoc_utils/` — shared Python helper scripts (link checker, image prep, date/version fix).
 - `book/images/` — chapter-organised assets (one sub-dir per chapter, e.g. `images/LineCurves/`), plus
   `book/fonts/`, `book/css/`.

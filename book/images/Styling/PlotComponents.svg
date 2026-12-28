@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="540" viewBox="0 0 820 540" font-family="Noto Sans, Roboto, sans-serif" font-size="14" text-anchor="middle">
+	<!-- QwtPlot -->
+	<rect x="8" y="8" width="804" height="524" rx="4" fill="#f4f5f7" stroke="#444" stroke-width="2"/>
+	<text x="22" y="32" text-anchor="start" font-weight="bold">QwtPlot</text>
+	<!-- Legenden (optional, nur eine davon) -->
+	<g fill="#fdf1d6" stroke="#c98a00" stroke-width="1.5" stroke-dasharray="6 4">
+		<rect x="230" y="24" width="360" height="34"/>
+		<rect x="230" y="484" width="360" height="34"/>
+		<rect x="24" y="148" width="90" height="220"/>
+		<rect x="706" y="148" width="90" height="220"/>
+	</g>
+	<g fill="#7a5400">
+		<text x="410" y="46"><tspan font-weight="bold">QwtLegend</tspan> (TopLegend)</text>
+		<text x="410" y="506"><tspan font-weight="bold">QwtLegend</tspan> (BottomLegend)</text>
+		<text x="69" y="254" font-weight="bold">QwtLegend</text>
+		<text x="69" y="274" font-size="12">(LeftLegend)</text>
+		<text x="751" y="254" font-weight="bold">QwtLegend</text>
+		<text x="751" y="274" font-size="12">(RightLegend)</text>
+	</g>
+	<!-- Titel und Fußzeile -->
+	<g fill="#dcebdc" stroke="#3c8a3c" stroke-width="1.5">
+		<rect x="230" y="66" width="360" height="30"/>
+		<rect x="230" y="446" width="360" height="30"/>
+	</g>
+	<g fill="#1f5a1f">
+		<text x="410" y="86"><tspan font-weight="bold">QwtTextLabel</tspan> (Titel)</text>
+		<text x="410" y="466"><tspan font-weight="bold">QwtTextLabel</tspan> (Fußzeile)</text>
+	</g>
+	<!-- Achsen -->
+	<g fill="#dbe7f5" stroke="#2f6cb0" stroke-width="1.5">
+		<rect x="230" y="104" width="360" height="36"/>
+		<rect x="230" y="376" width="360" height="62"/>
+		<rect x="122" y="148" width="100" height="220"/>
+		<rect x="598" y="148" width="100" height="220"/>
+	</g>
+	<g fill="#1c4675">
+		<text x="410" y="127"><tspan font-weight="bold">QwtScaleWidget</tspan> (xTop)</text>
+		<text x="410" y="412"><tspan font-weight="bold">QwtScaleWidget</tspan> (xBottom)</text>
+		<text transform="translate(177 258) rotate(-90)"><tspan font-weight="bold">QwtScaleWidget</tspan> (yLeft)</text>
+		<text transform="translate(643 258) rotate(90)"><tspan font-weight="bold">QwtScaleWidget</tspan> (yRight)</text>
+	</g>
+	<!-- Zeichenfläche -->
+	<rect x="230" y="148" width="360" height="220" fill="#ffffff" stroke="#b03030" stroke-width="1.5"/>
+	<path d="M231 350 C 270 200, 310 200, 360 285 S 440 360, 480 290 S 550 230, 589 260" fill="none" stroke="#d9a0a0" stroke-width="2"/>
+	<g fill="#8a1f1f">
+		<text x="410" y="176" font-weight="bold">QwtPlotCanvas</text>
+		<text x="410" y="196" font-size="12">(Zeichenfläche mit Kurven, Gitter, Markierungen, ...)</text>
+	</g>
+</svg>

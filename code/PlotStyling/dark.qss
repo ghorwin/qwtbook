@@ -1,0 +1,69 @@
+/* ---- Allgemeine Regel für alle Widgets der Anwendung ---- */
+
+QWidget {
+	background: #2b2d30;
+	color: #d5d8dc;
+}
+
+/* ---- Diagrammwidget ---- */
+
+QwtPlot {
+	background: #1e1f22;
+	border: 1px solid #4a4d52;
+	border-radius: 8px;
+	padding: 10px;
+}
+
+/* Hintergrundfarbe der QWidget-Regel für alle Teilwidgets wieder aufheben */
+QwtPlot QWidget {
+	background: transparent;
+}
+
+/* ---- Titel und Fußzeile ---- */
+
+QwtPlot #QwtPlotTitle {
+	color: #ffffff;
+	font-size: 13pt;
+	font-weight: bold;
+	padding-bottom: 6px;
+}
+
+QwtPlot #QwtPlotFooter {
+	color: #8b9097;
+	font-size: 8pt;
+	font-style: italic;
+}
+
+/* ---- Achsen ---- */
+
+QwtPlot QwtScaleWidget {
+	color: #b4b9c0;
+	font-size: 8pt;
+}
+
+/* ---- Zeichenfläche ---- */
+
+QwtPlot QwtPlotCanvas {
+	background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,
+		stop: 0 #2b2d30, stop: 1 #1b2433);
+	border: 1px solid #6b7078;
+}
+
+/* ---- Legende ---- */
+
+QwtPlot QwtLegendLabel {
+	color: #d5d8dc;
+	font-size: 9pt;
+}
+
+/* ---- Zeichenelemente (Properties der Klasse StyledPlot) ---- */
+
+StyledPlot {
+	qproperty-gridMajorColor: #4a4d52;
+	qproperty-gridMinorColor: #383b3f;
+	qproperty-curveColors: "#4fc3f7 #ffb74d #81c784";
+	qproperty-curveWidth: 2;
+	qproperty-markerColor: #ce93d8;
+	qproperty-pickerColor: #ffffff;
+	qproperty-axisTitleSize: 9;
+}

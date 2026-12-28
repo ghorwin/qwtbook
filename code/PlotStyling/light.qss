@@ -1,0 +1,57 @@
+/* ---- Diagrammwidget ---- */
+
+QwtPlot {
+	background: white;
+	border: 1px solid #c5ccd3;
+	border-radius: 8px;
+	padding: 10px;
+}
+
+/* ---- Titel und Fußzeile ---- */
+
+QwtPlot #QwtPlotTitle {
+	color: #1f3b57;
+	font-size: 13pt;
+	font-weight: bold;
+	padding-bottom: 6px;
+}
+
+QwtPlot #QwtPlotFooter {
+	color: #7a848e;
+	font-size: 8pt;
+	font-style: italic;
+}
+
+/* ---- Achsen ---- */
+
+QwtPlot QwtScaleWidget {
+	color: #44505c;
+	font-size: 8pt;
+}
+
+/* ---- Zeichenfläche ---- */
+
+QwtPlot QwtPlotCanvas {
+	background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,
+		stop: 0 #ffffff, stop: 1 #edf2f7);
+	border: 1px solid #8a96a3;
+}
+
+/* ---- Legende ---- */
+
+QwtPlot QwtLegendLabel {
+	color: #44505c;
+	font-size: 9pt;
+}
+
+/* ---- Zeichenelemente (Properties der Klasse StyledPlot) ---- */
+
+StyledPlot {
+	qproperty-gridMajorColor: #c5ccd3;
+	qproperty-gridMinorColor: #dde2e7;
+	qproperty-curveColors: "#1f77b4 #d6541f #2c9a4b";
+	qproperty-curveWidth: 2;
+	qproperty-markerColor: #8a3ab9;
+	qproperty-pickerColor: #1f3b57;
+	qproperty-axisTitleSize: 9;
+}
