@@ -105,3 +105,21 @@ table {
   width: 55vw!important;
   font-size: 3vw;
 }
+}
+
+/* SCALING FOR FULL HD, WQHD AND 4K
+ * All sizes below (and in asciidoctor.css) are relative to the root font size, which grows with the
+ * window width: 1920px -> 18px, 2560px -> 21px, 3840px -> 27px (never less than the browser default).
+ * Images are not scaled up, only shrunk to the frame width if necessary (max-width in asciidoctor.css).
+ */
+:root{
+--content-width:54rem; /* frame: code blocks, tables, images */
+--text-width:46rem;    /* running text, limits the line length */
+}
+
+@media screen and (min-width:1280px){
+html{font-size:clamp(100%, 0.5625rem + 0.47vw, 200%);}
+#header,#content,#footnotes{max-width:var(--content-width);}
+.paragraph,.ulist,.olist,.dlist,.colist,.admonitionblock,.quoteblock{max-width:var(--text-width);}
+.literalblock pre,.literalblock pre[class],.listingblock pre,.listingblock pre[class]{font-size:.9rem;}
+}
