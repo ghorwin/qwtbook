@@ -89,14 +89,19 @@ If you want to change the order of the legend entries afterwards, e.g. sort them
 QwtPlotItemList items = plot->itemList(); // already sorted by z order
 
 // sort by name, simply omit this for z order
-std::sort(items.begin(), items.end(), [](QwtPlotItem * a, QwtPlotItem * b) {
-	return a->title().text().localeAwareCompare(b->title().text()) < 0;
-});
+std::sort(items.begin(), items.end(), 
+	[](QwtPlotItem * a, QwtPlotItem * b) {
+		return a->title().text()
+			.localeAwareCompare(b->title().text()) < 0;
+	}
+);
 
 for (QwtPlotItem * item : items) {
 	if (item->testItemAttribute(QwtPlotItem::Legend)) {
-		item->setItemAttribute(QwtPlotItem::Legend, false); // remove entry
-		item->setItemAttribute(QwtPlotItem::Legend, true);  // append entry at the end
+		// remove entry
+		item->setItemAttribute(QwtPlotItem::Legend, false);
+		// append entry at the end
+		item->setItemAttribute(QwtPlotItem::Legend, true);  
 	}
 }
 ----
@@ -249,7 +254,8 @@ QwtLegend * legend = new QwtLegend;
 legend->setMaxColumns(1);
 sideBarLayout->addWidget(legend); // layout next to the diagram
 
-QObject::connect(plot, &QwtPlot::legendDataChanged, legend, &QwtLegend::updateLegend);
+QObject::connect(plot, &QwtPlot::legendDataChanged, 
+				 legend, &QwtLegend::updateLegend);
 plot->updateLegend(); // transfer existing entries once
 ----
 
@@ -284,10 +290,13 @@ for (QwtPlotItem * item : plot->itemList()) {
 		label->setChecked(item->isVisible()); // does not emit a signal
 }
 
-QObject::connect(legend, &QwtLegend::checked, plot, [plot](const QVariant & itemInfo, bool on) {
-	plot->infoToItem(itemInfo)->setVisible(on);
-	plot->replot();
-});
+QObject::connect(legend, &QwtLegend::checked, 
+				 plot, [plot](const QVariant & itemInfo, bool on) 
+	{
+		plot->infoToItem(itemInfo)->setVisible(on);
+		plot->replot();
+	}
+);
 ----
 
 The legend does not know the drawing elements directly, but only a `QVariant`. You convert between the two with `QwtPlot::itemToInfo()` and `QwtPlot::infoToItem()`. Both signals additionally pass the index of the entry. You only need it for drawing elements with several entries, e.g. bar charts.

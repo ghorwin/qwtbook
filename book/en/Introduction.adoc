@@ -66,10 +66,10 @@ The Qwt library ships plugins for Qt Designer and Qt Creator that make it easier
 
 [WARNING]
 ====
-The API of the Qt Designer plugins has changed in more recent Qt Creator versions, which is why the Qwt Designer plugins no longer work with current Qt and Qt Creator versions, even if you compile them against the matching library versions.
+Qt Designer plugins must always match the version of Qt Creator exactly. You therefore have to compile the Designer plugins for the respective version, which is often cumbersome for normal users.
 ====
 
-This is another reason why the configuration and customization of `QwtPlot` in this manual is demonstrated exclusively through normal API calls.
+That is why the configuration and customization of `QwtPlot` in this manual is demonstrated exclusively through normal API calls.
 
 [TIP]
 ====

@@ -1,7 +1,7 @@
 The Qwt Developer's Manual
-=========================
+==========================
 Andreas Nicolai <andreas.nicolai@gmx.de>
-v2.1, May 2026
+v2.2, December 2026
 :Author Initials: AN
 :toc: left
 :toclevels: 3

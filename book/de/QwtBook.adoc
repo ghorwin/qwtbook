@@ -1,7 +1,7 @@
 Das Qwt Entwicklerhandbuch
 ==========================
 Andreas Nicolai <andreas.nicolai@gmx.de>
-v2.2, Dezmber 2026
+v2.2, Dezember 2026
 :Author Initials: AN
 :toc: left
 :toclevels: 3
