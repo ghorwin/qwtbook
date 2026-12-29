@@ -2,61 +2,218 @@
 
 <<<
 [[sec:building]]
-# Download/Installation/Building the Qwt Library
+# Installing and Using the Qwt Library
 
-## Downloading ready-made packages
+On Windows/Mac you should build Qwt from source, so that the library file matches your own toolchain (see <<sec:buildingFromSource>>).
 
-### Windows/Mac
+On Linux, using the distribution packages is usually the easiest way, provided that the distribution offers Qwt for the desired Qt version.
 
-On these platforms I would always recommend building from source, since that is sufficiently easy (see <<sec:buildingFromSource>> below).
+[[sec:linuxPackages]]
+## Using ready-made distribution packages on Linux
 
-### Linux
+On Linux you can fall back on the packages of the package manager. Depending on the Qt version used, you naturally need the Qt libraries and the qwt library itself. The following table gives an overview of the Qwt package names for various distributions and Qt versions. The Ubuntu packages can usually also be used for all Ubuntu derivatives.
 
-On Linux you can fall back on the packages of the package manager.
+.Qwt packages of various Linux distributions (as of December 2026)
+[cols="4,2,2,4,4",options="header"]
+|====================
+| Distribution | Qt | Qwt | Development package | Runtime package
+| Ubuntu 24.04, 26.04 | 5.15 | 6.1.4 | `libqwt-qt5-dev` | `libqwt-qt5-6`
+| Ubuntu 24.04, 26.04 | 6.x | - | not available | not available
+| Ubuntu 26.10 | 5.15 | 6.3.0 | `libqwt-qt5-dev` | `libqwt-qt5-6.3`
+| Ubuntu 26.10 | 6.x | 6.3.0 | `libqwt-qt6-dev` | `libqwt-qt6-6.3`
+| Debian 13 | 5.15 | 6.1.4 | `libqwt-qt5-dev` | `libqwt-qt5-6`
+| Debian 13 | 6.x | - | not available | not available
+| Fedora 43, 44 | 5.15 | 6.2.0 | `qwt-qt5-devel` | `qwt-qt5`
+| Fedora 43, 44 | 6.x | 6.2.0 | `qwt-qt6-devel` | `qwt-qt6`
+| Fedora 45 | 5.15 | 6.3.0 | `qwt-qt5-devel` | `qwt-qt5`
+| Fedora 45 | 6.x | 6.3.0 | `qwt-qt6-devel` | `qwt-qt6`
+|====================
 
-#### Debian/Ubuntu
+[IMPORTANT]
+====
+There are no Qwt packages for Qt 6 for Ubuntu 24.04 and 26.04 or Debian 13. If you develop with Qt 6 there, you have to build Qwt from source (see <<sec:buildingLinux>>). A Qwt library built for Qt 5 cannot be used in a Qt 6 program.
+====
 
-For Ubuntu 24.04, for example:
+For example, the packages for development with Qt 6 are installed like this:
 
-```sh
-# package with headers for development
-sudo apt install libqwt-qt5-dev
-```
+[source,sh]
+----
+# Ubuntu 26.10 and later
+sudo apt install qt6-base-dev libqwt-qt6-dev
 
-Header file path: `/usr/include/qwt`
+# Fedora
+sudo dnf install qt6-qtbase-devel qwt-qt6-devel
+----
 
-For deploying your own programs and as a dependency of your own packages, it is enough to install the package `libqwt-qt5-6`.
+For deploying your own programs and as a dependency of your own packages, the runtime package is enough.
 
+The distributions append the Qt version to the library name, so that the variants for Qt 5 and Qt 6 can be installed in parallel. The header files are located in different directories:
+
+.Header directories and library names of the distribution packages
+[cols="3,2,4,3",options="header"]
+|====================
+| Distribution | Qt | Header directory | Linker option
+| Debian/Ubuntu | 5 | `/usr/include/qwt` | `-lqwt-qt5`
+| Debian/Ubuntu | 6 | `/usr/include/qwt` | `-lqwt-qt6`
+| Fedora | 5 | `/usr/include/qt5/qwt` | `-lqwt-qt5`
+| Fedora | 6 | `/usr/include/qt6/qwt` | `-lqwt-qt6`
+|====================
+
+
+[[sec:projectFilesPackages]]
+### Configuring CMake and QMake project files
+
+The following minimal project files for Qt 6 and the Qwt distribution package assume that the program consists only of a `main.cpp` (see <<sec:tutorial1>>).
+
+.QMake project file `MyPlot.pro` for the distribution package
+[source,makefile]
+----
+TARGET       = MyPlot
+QT          += core gui widgets
+CONFIG      += c++17
+
+# Debian/Ubuntu: /usr/include/qwt, Fedora: /usr/include/qt6/qwt
+INCLUDEPATH += /usr/include/qwt /usr/include/qt6/qwt
+LIBS        += -lqwt-qt6
+
+SOURCES     += main.cpp
+----
+
+The program is then built with `qmake6 && make`. On many distributions the `qmake` command still belongs to Qt 5.
+
+[CAUTION]
+====
+The packages also contain the file `qwt.prf`, with which Qwt could in principle be included via `CONFIG += qwt`. On Debian/Ubuntu, however, the path to the header files is not set correctly in it. You should therefore specify the paths yourself as shown above.
+====
+
+Qwt does not ship a CMake configuration file, i.e. `find_package(Qwt)` does not work out of the box. You therefore search for the header files and the library yourself:
+
+.CMake project file `CMakeLists.txt` for the distribution package
+[source,cmake]
+----
+cmake_minimum_required(VERSION 3.16)
+project(MyPlot LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(Qt6 REQUIRED COMPONENTS Widgets)
+
+# Debian/Ubuntu: /usr/include/qwt, Fedora: /usr/include/qt6/qwt
+find_path(QWT_INCLUDE_DIR qwt_plot.h PATH_SUFFIXES qt6/qwt qwt)
+find_library(QWT_LIBRARY qwt-qt6)
+if(NOT QWT_INCLUDE_DIR OR NOT QWT_LIBRARY)
+	message(FATAL_ERROR "Qwt for Qt 6 not found")
+endif()
+
+add_executable(MyPlot main.cpp)
+target_include_directories(MyPlot PRIVATE ${QWT_INCLUDE_DIR})
+target_link_libraries(MyPlot PRIVATE Qt6::Widgets ${QWT_LIBRARY})
+----
+
+Build it with:
+
+[source,sh]
+----
+cmake -S . -B build
+cmake --build build
+----
+
+When using Qt 5, replace `qt6` with `qt5` and `Qt6` with `Qt5` throughout.
 
 
 [[sec:buildingFromSource]]
 ## Building from source
 
+### Downloading the source code
+
+The release archives are available on the SourceForge project page: https://sourceforge.net/projects/qwt/files/qwt/6.3.0/[https://sourceforge.net/projects/qwt/files/qwt/6.3.0/]
+
+- `qwt-6.3.0.zip` - source code for Windows
+- `qwt-6.3.0.tar.bz2` - source code for Linux/Mac
+- `qwt-6.3.0.qch` - API documentation for Qt Assistant and Qt Creator
+
+Alternatively, you can get the source code from the Git repository:
+
+[source,sh]
+----
+# state of release 6.3.0
+git clone --branch v6.3.0 https://github.com/uwerat/qwt.git qwt-6.3.0
+----
+
+Without the `--branch` option you get the development branch `develop`.
+
+[NOTE]
+====
+In the Git repository, even at the tag `v6.3.0`, the configured installation directory has `-dev` appended, e.g. `/usr/local/qwt-6.3.0-dev`. The paths in this chapter refer to the release archive.
+====
+
+[[sec:qwtconfig]]
+### Configuration
+
+Before building, you specify in the file `qwtconfig.pri` which parts of Qwt are built and where they are installed. An option is switched off with a `#` at the beginning of the line.
+
+.Important options in `qwtconfig.pri`
+[cols="4,2,7",options="header"]
+|====================
+| Option | Default | Meaning
+| `QWT_INSTALL_PREFIX` | see below | installation directory, separately for `unix` and `win32`
+| `QwtDll` | on | build a dynamic library, otherwise a static one
+| `QwtPlot`, `QwtPolar`, `QwtWidgets` | on | the individual components of the library
+| `QwtSvg` | on | SVG support, requires the Qt module _Qt SVG_
+| `QwtOpenGL` | on | OpenGL canvas, requires the Qt module _Qt OpenGL_
+| `QwtDesigner` | on | Qt Designer plugin (see <<sec:designerPlugins>>)
+| `QwtExamples`, `QwtPlayground`, `QwtTests` | on | examples and test programs
+|====================
+
+By default, Qwt is installed to `C:\Qwt-6.3.0` on Windows and to `/usr/local/qwt-6.3.0` on Linux/Mac.
+
+[TIP]
+====
+If you switch off `QwtExamples`, `QwtPlayground` and `QwtTests`, the library is built considerably faster.
+====
+
+[TIP]
+====
+If you need Qwt for several Qt versions, use the line with the Qt version in the path, which is already present in `qwtconfig.pri` but commented out:
+
+[source,makefile]
+----
+QWT_INSTALL_PREFIX = /usr/local/qwt-$$QWT_VERSION-qt-$$QT_VERSION
+----
+
+Otherwise the second installation overwrites the first. You should also use a freshly unpacked source directory for each Qt version.
+====
+
+
 ### Windows
 
 - Download the release `qwt-6.3.0.zip` and unpack it.
-- Edit the file `qwtconfig.pri` and switch options on/off
-- Open a command line with Qt environment variables, e.g.: _Start menu_ -> _Qt 5.15.2 (MinGW 8.1.0 64-bit)_, or alternatively set the required environment variables in the command line.
+- Edit the file `qwtconfig.pri` and switch options on/off (see <<sec:qwtconfig>>)
+- Open a command line with Qt environment variables, e.g.: _Start menu_ -> _Qt 6.10.3 (MinGW 13.1.0 64-bit)_, or alternatively set the required environment variables in the command line.
 - Change into the directory containing the `qwt.pro`
 
 
 On the command line it is expected that:
 
 - the compiler is executable, i.e. in the search path
-- the QTPATH is set
+- the `qmake` of the desired Qt version is in the search path (you can check this with `qmake -v`)
 
-#### MinGW32/64
+Compiler and Qt variant have to match. A library built with MinGW cannot be used with Visual Studio and vice versa.
 
-A MinGW32/64 installation with `mingw32-make` in the PATH is expected.
+#### MinGW 64-bit
 
-```bat
+A MinGW installation with `mingw32-make` in the PATH is expected. The easiest way is to install the MinGW version matching the Qt version together with Qt using the Qt installer. The make program is called `mingw32-make` in the 64-bit variant as well.
+
+[source,bat]
+----
 :: create Makefile
 qmake qwt.pro
 :: build library and plugin/examples
 mingw32-make -j8
 :: install library
 mingw32-make install
-```
+----
 
 [TIP]
 ====
@@ -66,57 +223,248 @@ The `-j8` is for building in parallel on 8 CPUs.
 
 #### Visual Studio compiler
 
-There are various compiler versions, of which 2017, 2019, 2022 or VSCode are currently common.
-A prepared command line is best opened via the prepared Start menu link, which for 2019 is called roughly: _Developer Command Prompt for VS 2019_
+Current Qt 6 versions are offered for Visual Studio 2022 (Qt variant _MSVC 2022 64-bit_).
+A prepared command line is best opened via the Start menu link _x64 Native Tools Command Prompt for VS 2022_.
 
 [TIP]
 ====
-Here you have to make sure that you choose the right variant, i.e. x86 or x64.
+Here you have to make sure that you choose the right variant, i.e. x64 and not x86.
 ====
 
 Alternatively, you can also open a normal command line and then set the compiler paths and options.
-Here it helps to run the batch file that is normally linked via the Start menu:
+Here it helps to run the batch file that is normally linked via the Start menu. In both cases you also add the `bin` directory of Qt to the search path:
 
-```bat
-"%ProgramFiles(x86)%\Microsoft Visual Studio\2019\Community\Common7\Tools\VsDevCmd.bat" -arch=amd64
-```
+[source,bat]
+----
+:: only necessary in a normal command line
+call "%ProgramFiles%\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
+:: path to Qt, adjust to your own installation
+set PATH=C:\Qt\6.10.3\msvc2022_64\bin;%PATH%
+----
 
-Building is done with jom:
+Building is done with nmake:
 
-```bat
+[source,bat]
+----
 :: create Makefile
 qmake qwt.pro
 :: build library and plugin/examples
 nmake
 :: install library
 nmake install
-```
+----
+
+[TIP]
+====
+`nmake` uses only one CPU. It is faster with _jom_, which you call instead of `nmake` and which builds in parallel. Information about it is available at https://wiki.qt.io/Jom[https://wiki.qt.io/Jom].
+====
 
 
 #### Installation directory/relevant paths
 
-Unless a different installation prefix has been set in the file `qwtconfig.pri` via the variable `QWT_INSTALL_PREFIX`, after building, the library is installed under `c:\Qwt-6.3.0`:
+Unless a different installation prefix has been set in the file `qwtconfig.pri` via the variable `QWT_INSTALL_PREFIX`, after building, the library is installed under `C:\Qwt-6.3.0`:
 
-  c:\Qwt-6.3.0\include  - header files
-  c:\Qwt-6.3.0\lib      - library/DLLs
-  c:\Qwt-6.3.0\doc\html - API documentation (open `index.html` in this directory)
+  C:\Qwt-6.3.0\include          - header files
+  C:\Qwt-6.3.0\lib              - library/DLLs
+  C:\Qwt-6.3.0\features         - QMake files, including qwt.prf
+  C:\Qwt-6.3.0\plugins\designer - Qt Designer plugin
+  C:\Qwt-6.3.0\doc\html         - API documentation (open index.html in this directory)
+
+On Windows, both the release and the debug version of the library are built. The debug version has a `d` appended to its name, i.e. `qwtd.dll` instead of `qwt.dll`.
+
+[IMPORTANT]
+====
+For Windows to find the DLL when the program starts, the directory `C:\Qwt-6.3.0\lib` has to be in the `PATH`, or you copy the DLL into the directory of the executable.
+====
 
 
-
-
+[[sec:buildingLinux]]
 ### Linux/Mac
+
+First you need a compiler, `make` and the Qt development packages:
+
+[source,sh]
+----
+# Debian/Ubuntu
+sudo apt install build-essential qt6-base-dev qt6-svg-dev qt6-tools-dev
+
+# Fedora
+sudo dnf install gcc-c++ make qt6-qtbase-devel qt6-qtsvg-devel qt6-qttools-devel
+----
+
+The last package in each case (`qt6-tools-dev` or `qt6-qttools-devel`) is only needed for the Designer plugin. On the Mac you install the Xcode command line tools instead (`xcode-select --install`), and Qt with the Qt installer.
+
+Then unpack the archive, adjust `qwtconfig.pri` if necessary (see <<sec:qwtconfig>>), build and install:
+
+[source,sh]
+----
+tar xjf qwt-6.3.0.tar.bz2
+cd qwt-6.3.0
+# create Makefile
+qmake6 qwt.pro
+# build library and plugin/examples
+make -j8
+# install library
+sudo make install
+----
+
+The `qmake` variant determines which Qt version is used for building. For a Qt installed with the Qt installer, specify the full path, e.g. `~/Qt/6.10.3/gcc_64/bin/qmake` on Linux or `~/Qt/6.10.3/macos/bin/qmake` on the Mac.
+
+The directories below `/usr/local/qwt-6.3.0` are the same as on Windows. However, there is only one version of the library, without an appended `d`. It is also used for debug versions of your own program.
+
+[NOTE]
+====
+On the Mac, Qwt is built as a framework (`lib/qwt.framework`) if Qt is available as a framework as well. The file `qwt.prf` takes this into account. For the CMake file shown below, comment out the line `QWT_CONFIG += QwtFramework` in `qwtconfig.pri`, so that a normal library is created.
+====
+
+
+[[sec:projectFilesSource]]
+### Examples of minimal QMake and CMake files
+
+Compared to the project files for the distribution packages (see <<sec:projectFilesPackages>>) there are two differences: the library is simply called `qwt`, and the installation directory has to be specified, since it is not one of the default search paths.
+
+With QMake you include the file `qwt.prf`, which is installed along with the library. It sets the include and linker paths, adds the required Qt modules and, on Windows, selects the debug or release version of the library:
+
+.QMake project file `MyPlot.pro` for a self-built Qwt
+[source,makefile]
+----
+TARGET   = MyPlot
+QT      += core gui widgets
+CONFIG  += c++17
+
+win32 {
+	include( C:/Qwt-6.3.0/features/qwt.prf )
+}
+else {
+	include( /usr/local/qwt-6.3.0/features/qwt.prf )
+	# store the path to the library in the program
+	QMAKE_RPATHDIR += $${QWT_INSTALL_LIBS}
+}
+
+SOURCES += main.cpp
+----
+
+How to specify the paths by hand instead is shown in <<sec:tutorial1>>.
+
+With CMake you store the installation directory in a variable:
+
+.CMake project file `CMakeLists.txt` for a self-built Qwt
+[source,cmake]
+----
+cmake_minimum_required(VERSION 3.16)
+project(MyPlot LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(Qt6 REQUIRED COMPONENTS Widgets)
+
+if(WIN32)
+	set(QWT_ROOT "C:/Qwt-6.3.0" CACHE PATH "Qwt installation directory")
+	# the debug version of the library is called qwtd
+	set(QWT_LIBRARY "${QWT_ROOT}/lib/$<IF:$<CONFIG:Debug>,qwtd,qwt>.lib")
+	if(MINGW)
+		set(QWT_LIBRARY "${QWT_ROOT}/lib/lib$<IF:$<CONFIG:Debug>,qwtd,qwt>.a")
+	endif()
+else()
+	set(QWT_ROOT "/usr/local/qwt-6.3.0" CACHE PATH "Qwt installation directory")
+	find_library(QWT_LIBRARY qwt PATHS ${QWT_ROOT}/lib NO_DEFAULT_PATH)
+endif()
+
+add_executable(MyPlot main.cpp)
+target_include_directories(MyPlot PRIVATE ${QWT_ROOT}/include)
+# not needed if Qwt was built as a static library
+target_compile_definitions(MyPlot PRIVATE QWT_DLL)
+target_link_libraries(MyPlot PRIVATE Qt6::Widgets ${QWT_LIBRARY})
+----
+
+If necessary, specify the paths to Qt and Qwt when building:
+
+[source,sh]
+----
+cmake -S . -B build -DCMAKE_PREFIX_PATH=$HOME/Qt/6.10.3/gcc_64 -DQWT_ROOT=/usr/local/qwt-6.3.0
+cmake --build build
+----
+
+[NOTE]
+====
+The macro `QWT_DLL` marks the classes of the library as imported from a DLL, which is important above all with the Visual Studio compiler. With QMake it is set by the file `qwt.prf`.
+====
+
+[CAUTION]
+====
+On Linux, a file for `pkg-config` is installed as well. In version 6.3.0, however, it refers to the Qt 5 modules even for a Qwt built for Qt 6 (`Qt6Qwt6.pc`). You should therefore not use it for Qt 6 projects.
+====
+
+If the program does not find `libqwt.so.6.3` at startup, the path to the library is missing. You can check this with `ldd MyPlot`. For testing it is enough to set the environment variable `LD_LIBRARY_PATH`:
+
+[source,sh]
+----
+LD_LIBRARY_PATH=/usr/local/qwt-6.3.0/lib ./MyPlot
+----
+
 
 [[sec:designerPlugins]]
 ## Qt Designer plugins
 
-... how to build the Designer plugins and get them into the component palette...
+With the Designer plugin, the Qwt classes appear in the component palette of Qt Designer and Qt Creator. The plugin is not needed for the program itself.
 
-## Using the plot in your own programs
+[CAUTION]
+====
+Qt Designer plugins always have to match the installed Qt Creator/Designer version. What matters is the Qt version with which Qt Creator or Qt Designer itself was built, not the Qt version of your own project:
 
+- the major version has to be the same (Qt 5 or Qt 6),
+- the plugin must not be built with a newer Qt version,
+- on Windows the compiler has to match as well. Qt Creator is usually built with Visual Studio, so a plugin built with MinGW is not loaded there.
 
-### Windows
+The version used by Qt Creator is shown in the dialog _Help_ -> _About Qt Creator_.
+====
 
-### Linux/Mac
+### Building the plugin
+
+With the distribution packages, the plugin is included in the development package and is installed directly into the right directory. There is nothing else to do here.
+
+When building from source, the option `QwtDesigner` has to be switched on in `qwtconfig.pri` (default in the release archive):
+
+[source,makefile]
+----
+QWT_CONFIG     += QwtDesigner
+----
+
+The plugin is then built together with the library and installed into the subdirectory `plugins/designer` of the installation directory. If the development files of Qt Designer are missing, `qmake` only prints a warning and the plugin is not built.
+
+On Windows, `QwtDesignerSelfContained` is switched on in addition. All Qwt classes are then compiled directly into the plugin, so that Qt Designer does not have to find the Qwt DLL.
+
+### Integrating the plugin into Qt Designer and Qt Creator
+
+Qt Designer and Qt Creator only search certain directories. There are therefore two options.
+
+*Option 1: Extend the search path.* Set the environment variable `QT_PLUGIN_PATH` to the `plugins` directory of the Qwt installation (without `designer`) and start the program from the same command line:
+
+[source,sh]
+----
+export QT_PLUGIN_PATH=/usr/local/qwt-6.3.0/plugins
+qtcreator
+----
+
+*Option 2: Copy the plugin.* Copy the plugin file (`qwt_designer_plugin.dll` or `libqwt_designer_plugin.so`) into the plugin directory of the respective program:
+
+.Directories for Designer plugins
+[cols="3,6",options="header"]
+|====================
+| Program | Directory
+| Qt Designer | `plugins/designer` in the Qt installation, e.g. `C:\Qt\6.10.3\msvc2022_64\plugins\designer`
+| Qt Creator (Windows) | `bin\plugins\designer` in the Qt Creator installation
+| Qt Creator (Linux) | `lib/Qt/plugins/designer` in the Qt Creator installation
+| Qt Creator (Mac) | `Qt Creator.app/Contents/PlugIns/designer`
+|====================
+
+After a restart, the Qwt classes can be found in the component palette.
+
+[TIP]
+====
+If the Qwt classes do not show up, Qt Creator lists the loaded and the failed plugins in the dialog _Tools_ -> _Form Editor_ -> _About Qt Designer Plugins_. You get more details by setting the environment variable `QT_DEBUG_PLUGINS=1` in the command line before starting. Qt Creator only loads the plugins when you open a ui file.
+====
 
 
 [[sec:usingQwtPlot]]
@@ -150,8 +498,8 @@ So that the plot widget grabs all the vertical space, select the top-level widge
 
 ### Using the Designer plugins
 
-For this you first have to build and integrate the Qt Designer plugins.
-
-TODO :
+For this you first have to build and integrate the Qt Designer plugins (see <<sec:designerPlugins>>).
 
 Once you have installed them, you can drag a `QwtPlot` directly from the component palette into the design and you are done.
+
+In both cases the `uic` generates source code from the ui file that includes the header file of `QwtPlot`. The include path and the library therefore have to be in the project file even when using the plugins. With CMake you also switch on the processing of the ui files and the Qt classes with `set(CMAKE_AUTOUIC ON)` and `set(CMAKE_AUTOMOC ON)`.

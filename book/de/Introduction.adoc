@@ -26,10 +26,13 @@ Die Qwt Bibliothek steht unter einer Open-Source-Lizenz, wurde und wird aktiv vo
 - aktuelle stabile Version 6.3.0 (Stand Dezember 2026), kompatibel mit Qt 4.8 sowie allen Qt 5- und Qt 6-Versionen
 - die Weiterentwicklung erfolgt im Entwicklungszweig `develop` des Git-Repositories (benötigt mindestens Qt 5.6 und C++11)
 
-### Download der Bibliothek
+### Download und Verwendung der Bibliothek
 
-Die Qwt Bibliothek kann von der https://sourceforge.net/projects/qwt[Qwt SourceForge Projektseite] als Quelltextarchiv geladen werden. Unter Linux wird Qwt bei vielen Distributionen als Paket gehalten. Genau genommen gibt es mehrere Pakete für die unterschiedlichen Qwt-Bibliotheksversionen bzw. Qt Versionen. Details zur Installation und Verwendung der Bibliothek gibt es im <<sec:building>>.
+Unter Linux ist die Bibliothek in den meisten Paketquellen bereits enthalten. Die Verwendung ist damit kinderleicht: Paket installieren und nur die Bibliothek in der Linkerliste hinzufügen. 
 
+Unter Windows und Mac lädt man sich das Release herunter, setzt Includepfade und Bibliothekspfad und schon geht's los.
+
+Details und Beispiele für cmake und qmake Projektdateien sind im <<sec:building>> beschrieben.
 
 ## Widget-Konzept und Erscheinungsbild
 

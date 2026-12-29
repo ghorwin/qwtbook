@@ -275,7 +275,7 @@ pre.rouge .gs {
 <ul class="sectlevel2">
 <li><a href="#_entwicklungsgeschichte">1.1. Entwicklungsgeschichte</a>
 <ul class="sectlevel3">
-<li><a href="#_download_der_bibliothek">1.1.1. Download der Bibliothek</a></li>
+<li><a href="#_download_und_verwendung_der_bibliothek">1.1.1. Download und Verwendung der Bibliothek</a></li>
 </ul>
 </li>
 <li><a href="#_widget_konzept_und_erscheinungsbild">1.2. Widget-Konzept und Erscheinungsbild</a></li>
@@ -638,31 +638,32 @@ pre.rouge .gs {
 <li><a href="#sec:splines">16.2. Splines und Bézier-Kurven</a></li>
 </ul>
 </li>
-<li><a href="#sec:building">17. Download/Installation/Erstellung der Qwt Bibliothek</a>
+<li><a href="#sec:building">17. Installation und Verwendung der Qwt Bibliothek</a>
 <ul class="sectlevel2">
-<li><a href="#_download_fertiger_pakete">17.1. Download fertiger Pakete</a>
+<li><a href="#sec:linuxPackages">17.1. Verwendung fertiger Distributionspakete unter Linux</a>
 <ul class="sectlevel3">
-<li><a href="#_windowsmac">17.1.1. Windows/Mac</a></li>
-<li><a href="#_linux">17.1.2. Linux</a></li>
+<li><a href="#sec:projectFilesPackages">17.1.1. Konfiguration von CMake und QMake Projektdateien</a></li>
 </ul>
 </li>
 <li><a href="#sec:buildingFromSource">17.2. Erstellung aus dem Quelltext</a>
 <ul class="sectlevel3">
-<li><a href="#_windows">17.2.1. Windows</a></li>
-<li><a href="#_linuxmac">17.2.2. Linux/Mac</a></li>
+<li><a href="#_quelltext_herunterladen">17.2.1. Quelltext herunterladen</a></li>
+<li><a href="#sec:qwtconfig">17.2.2. Konfiguration</a></li>
+<li><a href="#_windows">17.2.3. Windows</a></li>
+<li><a href="#sec:buildingLinux">17.2.4. Linux/Mac</a></li>
+<li><a href="#sec:projectFilesSource">17.2.5. Beispiele für minimalistische QMake und CMake Dateien</a></li>
 </ul>
 </li>
-<li><a href="#sec:designerPlugins">17.3. Qt Designer Plugins</a></li>
-<li><a href="#_verwendung_des_plots_in_eigenen_programmen">17.4. Verwendung des Plots in eigenen Programmen</a>
+<li><a href="#sec:designerPlugins">17.3. Qt Designer Plugins</a>
 <ul class="sectlevel3">
-<li><a href="#_windows_2">17.4.1. Windows</a></li>
-<li><a href="#_linuxmac_2">17.4.2. Linux/Mac</a></li>
+<li><a href="#_plugin_erstellen">17.3.1. Plugin erstellen</a></li>
+<li><a href="#_plugin_in_qt_designer_und_qt_creator_einbinden">17.3.2. Plugin in Qt Designer und Qt Creator einbinden</a></li>
 </ul>
 </li>
-<li><a href="#sec:usingQwtPlot">17.5. Das QwtPlot in eine Designer-Oberfläche/ui-Datei integrieren</a>
+<li><a href="#sec:usingQwtPlot">17.4. Das QwtPlot in eine Designer-Oberfläche/ui-Datei integrieren</a>
 <ul class="sectlevel3">
-<li><a href="#_definition_eines_platzhalterwidgets">17.5.1. Definition eines Platzhalterwidgets</a></li>
-<li><a href="#_verwendung_der_designer_plugins">17.5.2. Verwendung der Designer-Plugins</a></li>
+<li><a href="#_definition_eines_platzhalterwidgets">17.4.1. Definition eines Platzhalterwidgets</a></li>
+<li><a href="#_verwendung_der_designer_plugins">17.4.2. Verwendung der Designer-Plugins</a></li>
 </ul>
 </li>
 </ul>
@@ -764,9 +765,15 @@ eine sehr flexible und mächtige Diagrammkomponente.</p>
 </ul>
 </div>
 <div class="sect3">
-<h4 id="_download_der_bibliothek">1.1.1. Download der Bibliothek</h4>
+<h4 id="_download_und_verwendung_der_bibliothek">1.1.1. Download und Verwendung der Bibliothek</h4>
 <div class="paragraph">
-<p>Die Qwt Bibliothek kann von der <a href="https://sourceforge.net/projects/qwt">Qwt SourceForge Projektseite</a> als Quelltextarchiv geladen werden. Unter Linux wird Qwt bei vielen Distributionen als Paket gehalten. Genau genommen gibt es mehrere Pakete für die unterschiedlichen Qwt-Bibliotheksversionen bzw. Qt Versionen. Details zur Installation und Verwendung der Bibliothek gibt es im <a href="#sec:building">Kapitel 17</a>.</p>
+<p>Unter Linux ist die Bibliothek in den meisten Paketquellen bereits enthalten. Die Verwendung ist damit kinderleicht: Paket installieren und nur die Bibliothek in der Linkerliste hinzufügen.</p>
+</div>
+<div class="paragraph">
+<p>Unter Windows und Mac lädt man sich das Release herunter, setzt Includepfade und Bibliothekspfad und schon geht&#8217;s los.</p>
+</div>
+<div class="paragraph">
+<p>Details und Beispiele für cmake und qmake Projektdateien sind im <a href="#sec:building">Kapitel 17</a> beschrieben.</p>
 </div>
 </div>
 </div>
@@ -839,7 +846,7 @@ eine sehr flexible und mächtige Diagrammkomponente.</p>
 </td>
 <td class="content">
 <div class="paragraph">
-<p>Soll das <code>QwtPlot</code> auch ohne Designer-Plugins im grafischen QtDesigner-Editor eingefügt werden, kann man einfach ein QWidget einfügen und dieses als Platzhalter für die <code>QwtPlot</code>-Klasse definieren, siehe <a href="#sec:usingQwtPlot">Kapitel 17.5</a>.</p>
+<p>Soll das <code>QwtPlot</code> auch ohne Designer-Plugins im grafischen QtDesigner-Editor eingefügt werden, kann man einfach ein QWidget einfügen und dieses als Platzhalter für die <code>QwtPlot</code>-Klasse definieren, siehe <a href="#sec:usingQwtPlot">Kapitel 17.4</a>.</p>
 </div>
 </td>
 </tr>
@@ -1449,7 +1456,7 @@ Der Font für die Zahlen an den Achsen selbst wird über <code>setAxisFont()</co
 </ul>
 </div>
 <div class="paragraph">
-<p>Diese Methoden sind in <a href="#sec:usingQwtPlot">Kapitel 17.5</a> beschrieben.</p>
+<p>Diese Methoden sind in <a href="#sec:usingQwtPlot">Kapitel 17.4</a> beschrieben.</p>
 </div>
 <div class="paragraph">
 <p>Allen Diagrammtypen und weiteren Plot-Eigenschaften sind einzelne Kapitel gewidmet. Beim <code>QwtPlot</code> wird dabei zunächst nur auf die mitgelieferte Funktionalität des <code>QwtPlot</code> und der dazugehörigen Klassen eingegangen. In späteren Kapiteln wird die Erweiterung der Plot-Funktionalität durch Überschreiben/Ersetzen der eingebauten Funktionen gezeigt.</p>
@@ -10866,55 +10873,417 @@ Das erste Argument ist das Polygon mit den zu fittenden Stützstellen und das zw
 </div>
 </div>
 <div class="sect1">
-<h2 id="sec:building">17. Download/Installation/Erstellung der Qwt Bibliothek</h2>
+<h2 id="sec:building">17. Installation und Verwendung der Qwt Bibliothek</h2>
 <div class="sectionbody">
+<div class="paragraph">
+<p>Unter Windows/Mac sollte man Qwt aus dem Quelltext neu kompilieren, sodass die Bibliotheksdatei zur eigenen Toolchain passt (siehe <a href="#sec:buildingFromSource">Kapitel 17.2</a>).</p>
+</div>
+<div class="paragraph">
+<p>Unter Linux ist die Verwendung der Distributionspakete meist der einfachste Weg, sofern die Distribution Qwt für die gewünschte Qt-Version anbietet.</p>
+</div>
 <div class="sect2">
-<h3 id="_download_fertiger_pakete">17.1. Download fertiger Pakete</h3>
-<div class="sect3">
-<h4 id="_windowsmac">17.1.1. Windows/Mac</h4>
+<h3 id="sec:linuxPackages">17.1. Verwendung fertiger Distributionspakete unter Linux</h3>
 <div class="paragraph">
-<p>Auf diesen Plattformen würde ich immer das Bauen aus dem Quelltext empfehlen, da das hinreichend einfach ist (siehe <a href="#sec:buildingFromSource">Kapitel 17.2</a> unten).</p>
+<p>Unter Linux kann man auf die Pakete des Paketmanagers zurückgreifen. Je nach verwendeter Qt Version braucht man natürlich die Qt Bibliotheken und die qwt-Bibliothek selbst. Folgende Tabelle gibt einen Überblick über die Qwt-Paketnamen für verschiedene Distributionen und Qt Versionen. Die Ubuntu-Pakete können dabei in der Regel auch für alle Ubuntu-Derivate verwendet werden.</p>
 </div>
-</div>
-<div class="sect3">
-<h4 id="_linux">17.1.2. Linux</h4>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Tabelle 22. Qwt-Pakete verschiedener Linux-Distributionen (Stand Dezember 2026)</caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 12.5%;">
+<col style="width: 12.5%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Distribution</th>
+<th class="tableblock halign-left valign-top">Qt</th>
+<th class="tableblock halign-left valign-top">Qwt</th>
+<th class="tableblock halign-left valign-top">Entwicklungspaket</th>
+<th class="tableblock halign-left valign-top">Laufzeitpaket</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Ubuntu 24.04, 26.04</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5.15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.1.4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>libqwt-qt5-dev</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>libqwt-qt5-6</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Ubuntu 24.04, 26.04</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.x</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">nicht verfügbar</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">nicht verfügbar</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Ubuntu 26.10</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5.15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.3.0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>libqwt-qt5-dev</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>libqwt-qt5-6.3</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Ubuntu 26.10</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.x</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.3.0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>libqwt-qt6-dev</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>libqwt-qt6-6.3</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Debian 13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5.15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.1.4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>libqwt-qt5-dev</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>libqwt-qt5-6</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Debian 13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.x</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">nicht verfügbar</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">nicht verfügbar</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fedora 43, 44</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5.15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.2.0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>qwt-qt5-devel</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>qwt-qt5</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fedora 43, 44</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.x</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.2.0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>qwt-qt6-devel</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>qwt-qt6</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fedora 45</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5.15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.3.0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>qwt-qt5-devel</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>qwt-qt5</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fedora 45</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.x</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.3.0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>qwt-qt6-devel</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>qwt-qt6</code></p></td>
+</tr>
+</tbody>
+</table>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
 <div class="paragraph">
-<p>Unter Linux kann man auf die Pakete des Paketmanagers zurückgreifen.</p>
+<p>Für Ubuntu 24.04 und 26.04 sowie Debian 13 gibt es keine Qwt-Pakete für Qt 6. Wer dort mit Qt 6 entwickelt, muss Qwt aus dem Quelltext bauen (siehe <a href="#sec:buildingLinux">Kapitel 17.2.4</a>). Eine für Qt 5 gebaute Qwt-Bibliothek lässt sich nicht in einem Qt 6-Programm verwenden.</p>
 </div>
-<div class="sect4">
-<h5 id="_debianubuntu">Debian/Ubuntu</h5>
+</td>
+</tr>
+</table>
+</div>
 <div class="paragraph">
-<p>Beispielsweise für Ubuntu 24.04:</p>
+<p>Beispielsweise installiert man die Pakete für die Entwicklung mit Qt 6 so:</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="rouge highlight"><code data-lang="sh"><span class="c"># Paket mit Headern für die Entwicklung</span>
-<span class="nb">sudo </span>apt <span class="nb">install </span>libqwt-qt5-dev</code></pre>
+<pre class="rouge highlight"><code data-lang="sh"><span class="c"># Ubuntu ab 26.10</span>
+<span class="nb">sudo </span>apt <span class="nb">install </span>qt6-base-dev libqwt-qt6-dev
+
+<span class="c"># Fedora</span>
+<span class="nb">sudo </span>dnf <span class="nb">install </span>qt6-qtbase-devel qwt-qt6-devel</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>Headerdatei-Pfad: <code>/usr/include/qwt</code></p>
+<p>Für&#8217;s Deployment eigener Programme und als Abhängigkeit eigener Pakete reicht das Laufzeitpaket.</p>
 </div>
 <div class="paragraph">
-<p>Für&#8217;s Deployment eigener Programme und als Abhängigkeit eigener Pakete reicht es, das Paket <code>libqwt-qt5-6</code> zu installieren.</p>
+<p>Die Distributionen hängen die Qt-Version an den Bibliotheksnamen an, sodass die Varianten für Qt 5 und Qt 6 parallel installiert sein können. Die Header-Dateien liegen in unterschiedlichen Verzeichnissen:</p>
 </div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Tabelle 23. Header-Verzeichnisse und Bibliotheksnamen der Distributionspakete</caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 16.6666%;">
+<col style="width: 33.3333%;">
+<col style="width: 25.0001%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Distribution</th>
+<th class="tableblock halign-left valign-top">Qt</th>
+<th class="tableblock halign-left valign-top">Header-Verzeichnis</th>
+<th class="tableblock halign-left valign-top">Linker-Option</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Debian/Ubuntu</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>/usr/include/qwt</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>-lqwt-qt5</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Debian/Ubuntu</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>/usr/include/qwt</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>-lqwt-qt6</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fedora</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>/usr/include/qt5/qwt</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>-lqwt-qt5</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fedora</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>/usr/include/qt6/qwt</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>-lqwt-qt6</code></p></td>
+</tr>
+</tbody>
+</table>
+<div class="sect3">
+<h4 id="sec:projectFilesPackages">17.1.1. Konfiguration von CMake und QMake Projektdateien</h4>
+<div class="paragraph">
+<p>Die folgenden minimalistischen Projektdateien für Qt 6 und das Qwt-Distributionspaket gehen davon aus, dass das Programm nur aus einer <code>main.cpp</code> besteht (siehe <a href="#sec:tutorial1">Kapitel 2</a>).</p>
+</div>
+<div class="listingblock">
+<div class="title">QMake-Projektdatei <code>MyPlot.pro</code> für das Distributionspaket</div>
+<div class="content">
+<pre class="rouge highlight"><code data-lang="makefile"><span class="nv">TARGET</span>       <span class="o">=</span> MyPlot
+<span class="nv">QT</span>          <span class="o">+=</span> core gui widgets
+<span class="nv">CONFIG</span>      <span class="o">+=</span> c++17
+
+<span class="c"># Debian/Ubuntu: /usr/include/qwt, Fedora: /usr/include/qt6/qwt
+</span><span class="nv">INCLUDEPATH</span> <span class="o">+=</span> /usr/include/qwt /usr/include/qt6/qwt
+<span class="nv">LIBS</span>        <span class="o">+=</span> <span class="nt">-lqwt-qt6</span>
+
+<span class="nv">SOURCES</span>     <span class="o">+=</span> main.cpp</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Das Programm wird dann mit <code>qmake6 &amp;&amp; make</code> gebaut. Der Befehl <code>qmake</code> gehört bei vielen Distributionen noch zu Qt 5.</p>
+</div>
+<div class="admonitionblock caution">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-caution" title="Achtung"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Die Pakete enthalten auch die Datei <code>qwt.prf</code>, mit der man Qwt eigentlich über <code>CONFIG += qwt</code> einbinden könnte. Bei Debian/Ubuntu ist darin aber der Pfad zu den Header-Dateien nicht korrekt gesetzt. Daher sollte man die Pfade wie oben gezeigt selbst angeben.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>Qwt bringt keine CMake-Konfigurationsdatei mit, d.h. <code>find_package(Qwt)</code> funktioniert nicht ohne Weiteres. Man sucht Header-Dateien und Bibliothek daher selbst:</p>
+</div>
+<div class="listingblock">
+<div class="title">CMake-Projektdatei <code>CMakeLists.txt</code> für das Distributionspaket</div>
+<div class="content">
+<pre class="rouge highlight"><code data-lang="cmake"><span class="nb">cmake_minimum_required</span><span class="p">(</span>VERSION 3.16<span class="p">)</span>
+<span class="nb">project</span><span class="p">(</span>MyPlot LANGUAGES CXX<span class="p">)</span>
+
+<span class="nb">set</span><span class="p">(</span>CMAKE_CXX_STANDARD 17<span class="p">)</span>
+<span class="nb">set</span><span class="p">(</span>CMAKE_CXX_STANDARD_REQUIRED ON<span class="p">)</span>
+
+<span class="nb">find_package</span><span class="p">(</span>Qt6 REQUIRED COMPONENTS Widgets<span class="p">)</span>
+
+<span class="c1"># Debian/Ubuntu: /usr/include/qwt, Fedora: /usr/include/qt6/qwt</span>
+<span class="nb">find_path</span><span class="p">(</span>QWT_INCLUDE_DIR qwt_plot.h PATH_SUFFIXES qt6/qwt qwt<span class="p">)</span>
+<span class="nb">find_library</span><span class="p">(</span>QWT_LIBRARY qwt-qt6<span class="p">)</span>
+<span class="nb">if</span><span class="p">(</span>NOT QWT_INCLUDE_DIR OR NOT QWT_LIBRARY<span class="p">)</span>
+	<span class="nb">message</span><span class="p">(</span>FATAL_ERROR <span class="s2">"Qwt für Qt 6 nicht gefunden"</span><span class="p">)</span>
+<span class="nb">endif</span><span class="p">()</span>
+
+<span class="nb">add_executable</span><span class="p">(</span>MyPlot main.cpp<span class="p">)</span>
+<span class="nb">target_include_directories</span><span class="p">(</span>MyPlot PRIVATE <span class="si">${</span><span class="nv">QWT_INCLUDE_DIR</span><span class="si">}</span><span class="p">)</span>
+<span class="nb">target_link_libraries</span><span class="p">(</span>MyPlot PRIVATE Qt6::Widgets <span class="si">${</span><span class="nv">QWT_LIBRARY</span><span class="si">}</span><span class="p">)</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Gebaut wird mit:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="sh">cmake <span class="nt">-S</span> <span class="nb">.</span> <span class="nt">-B</span> build
+cmake <span class="nt">--build</span> build</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Bei Verwendung von Qt 5 ersetzt man jeweils <code>qt6</code> durch <code>qt5</code> und <code>Qt6</code> durch <code>Qt5</code>.</p>
 </div>
 </div>
 </div>
 <div class="sect2">
 <h3 id="sec:buildingFromSource">17.2. Erstellung aus dem Quelltext</h3>
 <div class="sect3">
-<h4 id="_windows">17.2.1. Windows</h4>
+<h4 id="_quelltext_herunterladen">17.2.1. Quelltext herunterladen</h4>
+<div class="paragraph">
+<p>Die Release-Archive liegen auf der SourceForge-Projektseite: <a href="https://sourceforge.net/projects/qwt/files/qwt/6.3.0/">https://sourceforge.net/projects/qwt/files/qwt/6.3.0/</a></p>
+</div>
 <div class="ulist">
 <ul>
 <li>
-<p>Release <code>qwt-6.3.0.zip</code>  herunterladen und entpacken.</p>
+<p><code>qwt-6.3.0.zip</code> - Quelltext für Windows</p>
 </li>
 <li>
-<p>Datei <code>qwtconfig.pri</code> bearbeiten und Optionen ein-/ausschalten</p>
+<p><code>qwt-6.3.0.tar.bz2</code> - Quelltext für Linux/Mac</p>
 </li>
 <li>
-<p>Kommandozeile mit Qt Umgebungsvariablen öffnen, z.B.: <em>Startmenü</em> &#8594; <em>Qt 5.15.2 (MinGW 8.1.0 64-bit)</em>, oder alternativ in der Kommandozeile die benötigten Umgebungsvariablen setzen.</p>
+<p><code>qwt-6.3.0.qch</code> - API-Dokumentation für Qt Assistant und Qt Creator</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Alternativ bekommt man den Quelltext aus dem Git-Repository:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="sh"><span class="c"># Stand des Releases 6.3.0</span>
+git clone <span class="nt">--branch</span> v6.3.0 https://github.com/uwerat/qwt.git qwt-6.3.0</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Ohne die Option <code>--branch</code> erhält man den Entwicklungszweig <code>develop</code>.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Im Git-Repository ist auch beim Tag <code>v6.3.0</code> ein Installationsverzeichnis mit angehängtem <code>-dev</code> eingestellt, also z.B. <code>/usr/local/qwt-6.3.0-dev</code>. Die Pfade in diesem Kapitel beziehen sich auf das Release-Archiv.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect3">
+<h4 id="sec:qwtconfig">17.2.2. Konfiguration</h4>
+<div class="paragraph">
+<p>Vor dem Bauen legt man in der Datei <code>qwtconfig.pri</code> fest, welche Teile von Qwt gebaut und wohin sie installiert werden. Mit einem <code>#</code> am Zeilenanfang schaltet man eine Option aus.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Tabelle 24. Wichtige Optionen in <code>qwtconfig.pri</code></caption>
+<colgroup>
+<col style="width: 30.7692%;">
+<col style="width: 15.3846%;">
+<col style="width: 53.8462%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Option</th>
+<th class="tableblock halign-left valign-top">Standard</th>
+<th class="tableblock halign-left valign-top">Bedeutung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QWT_INSTALL_PREFIX</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">siehe unten</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Installationsverzeichnis, getrennt für <code>unix</code> und <code>win32</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtDll</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">an</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">dynamische Bibliothek bauen, sonst statische</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtPlot</code>, <code>QwtPolar</code>, <code>QwtWidgets</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">an</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">die einzelnen Komponenten der Bibliothek</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtSvg</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">an</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SVG-Unterstützung, benötigt das Qt-Modul <em>Qt SVG</em></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtOpenGL</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">an</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">OpenGL-Zeichenfläche, benötigt das Qt-Modul <em>Qt OpenGL</em></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtDesigner</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">an</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Qt Designer Plugin (siehe <a href="#sec:designerPlugins">Kapitel 17.3</a>)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>QwtExamples</code>, <code>QwtPlayground</code>, <code>QwtTests</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">an</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Beispiele und Testprogramme</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Standardmäßig wird Qwt unter Windows nach <code>C:\Qwt-6.3.0</code> und unter Linux/Mac nach <code>/usr/local/qwt-6.3.0</code> installiert.</p>
+</div>
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Wenn man <code>QwtExamples</code>, <code>QwtPlayground</code> und <code>QwtTests</code> ausschaltet, ist die Bibliothek deutlich schneller gebaut.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Wer Qwt für mehrere Qt-Versionen braucht, verwendet die in <code>qwtconfig.pri</code> bereits auskommentiert vorhandene Zeile mit der Qt-Version im Pfad:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="makefile"><span class="nv">QWT_INSTALL_PREFIX</span> <span class="o">=</span> /usr/local/qwt-<span class="nv">$$</span>QWT_VERSION-qt-<span class="nv">$$</span>QT_VERSION</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Sonst überschreibt die zweite Installation die erste. Außerdem sollte man für jede Qt-Version ein frisch entpacktes Quelltextverzeichnis verwenden.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_windows">17.2.3. Windows</h4>
+<div class="ulist">
+<ul>
+<li>
+<p>Release <code>qwt-6.3.0.zip</code> herunterladen und entpacken.</p>
+</li>
+<li>
+<p>Datei <code>qwtconfig.pri</code> bearbeiten und Optionen ein-/ausschalten (siehe <a href="#sec:qwtconfig">Kapitel 17.2.2</a>)</p>
+</li>
+<li>
+<p>Kommandozeile mit Qt Umgebungsvariablen öffnen, z.B.: <em>Startmenü</em> &#8594; <em>Qt 6.10.3 (MinGW 13.1.0 64-bit)</em>, oder alternativ in der Kommandozeile die benötigten Umgebungsvariablen setzen.</p>
 </li>
 <li>
 <p>Ins Verzeichnis mit der <code>qwt.pro</code> wechseln</p>
@@ -10927,17 +11296,20 @@ Das erste Argument ist das Polygon mit den zu fittenden Stützstellen und das zw
 <div class="ulist">
 <ul>
 <li>
-<p>der Compiler ausführbar d.h. im Suchpfad ist</p>
+<p>der Compiler ausführbar, d.h. im Suchpfad ist</p>
 </li>
 <li>
-<p>der QTPATH gesetzt ist</p>
+<p>das <code>qmake</code> der gewünschten Qt-Version im Suchpfad ist (kann man mit <code>qmake -v</code> prüfen)</p>
 </li>
 </ul>
 </div>
-<div class="sect4">
-<h5 id="_mingw3264">MinGW32/64</h5>
 <div class="paragraph">
-<p>Es wird eine MinGW32/64 Installation mit <code>mingw32-make</code> im PATH erwartet.</p>
+<p>Compiler und Qt-Variante müssen zusammenpassen. Eine mit MinGW gebaute Bibliothek kann man nicht mit Visual Studio verwenden und umgekehrt.</p>
+</div>
+<div class="sect4">
+<h5 id="_mingw_64_bit">MinGW 64-bit</h5>
+<div class="paragraph">
+<p>Es wird eine MinGW-Installation mit <code>mingw32-make</code> im PATH erwartet. Am einfachsten installiert man die zur Qt-Version passende MinGW-Version gleich mit dem Qt-Installationsprogramm. Das Make-Programm heißt auch in der 64-bit Variante <code>mingw32-make</code>.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -10967,8 +11339,8 @@ Das erste Argument ist das Polygon mit den zu fittenden Stützstellen und das zw
 <div class="sect4">
 <h5 id="_visual_studio_compiler">Visual Studio Compiler</h5>
 <div class="paragraph">
-<p>Es gibt verschiedene Compilerversionen, wobei 2017, 2019, 2022 oder VSCode aktuell üblich sind.
-Eine vorbereitete Kommandozeile öffnet man am Besten über den vorbereiteten Startmenü-Link, welcher für 2019 ungefähr so heißt: <em>Entwickler-Eingabeaufforderung für VS 2019</em></p>
+<p>Aktuelle Qt 6-Versionen werden für Visual Studio 2022 angeboten (Qt-Variante <em>MSVC 2022 64-bit</em>).
+Eine vorbereitete Kommandozeile öffnet man am Besten über den Startmenü-Link <em>x64 Native Tools Command Prompt for VS 2022</em>.</p>
 </div>
 <div class="admonitionblock tip">
 <table>
@@ -10978,7 +11350,7 @@ Eine vorbereitete Kommandozeile öffnet man am Besten über den vorbereiteten St
 </td>
 <td class="content">
 <div class="paragraph">
-<p>Man muss hier darauf achten, dass man die richtige Variante wählt, also x86 oder x64.</p>
+<p>Man muss hier darauf achten, dass man die richtige Variante wählt, also x64 und nicht x86.</p>
 </div>
 </td>
 </tr>
@@ -10986,15 +11358,18 @@ Eine vorbereitete Kommandozeile öffnet man am Besten über den vorbereiteten St
 </div>
 <div class="paragraph">
 <p>Alternativ kann man auch eine normale Kommandozeile öffnen und danach die Compilerpfade und Optionen setzen.
-Hier hilft es, die normalerweise über das Startmenü verknüpfte Batchdatei auszuführen:</p>
+Hier hilft es, die normalerweise über das Startmenü verknüpfte Batchdatei auszuführen. Außerdem fügt man in beiden Fällen das <code>bin</code>-Verzeichnis von Qt zum Suchpfad hinzu:</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="rouge highlight"><code data-lang="bat"><span class="s2">"</span><span class="vm">%ProgramFiles</span><span class="s2">(x86)</span><span class="err">%</span><span class="s2">\Microsoft Visual Studio\2019\Community\Common7\Tools\VsDevCmd.bat"</span> <span class="na">-arch</span><span class="o">=</span><span class="kd">amd64</span></code></pre>
+<pre class="rouge highlight"><code data-lang="bat"><span class="c">:: nur in einer normalen Kommandozeile notwendig</span>
+<span class="k">call</span> <span class="s2">"</span><span class="nv">%ProgramFiles%</span><span class="s2">\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"</span>
+<span class="c">:: Pfad zu Qt, an die eigene Installation anpassen</span>
+<span class="kd">set</span> <span class="kd">PATH</span><span class="o">=</span><span class="kd">C</span>:\Qt\6.10.3\msvc2022_64\bin<span class="o">;</span><span class="nv">%PATH%</span></code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>Gebaut wird mit jom:</p>
+<p>Gebaut wird mit nmake:</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -11006,49 +11381,341 @@ Hier hilft es, die normalerweise über das Startmenü verknüpfte Batchdatei aus
 <span class="kd">nmake</span> <span class="kd">install</span></code></pre>
 </div>
 </div>
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p><code>nmake</code> nutzt nur eine CPU. Schneller geht es mit <em>jom</em>, das man anstelle von <code>nmake</code> aufruft und das parallel baut. Infos dazu gibt es unter <a href="https://wiki.qt.io/Jom">https://wiki.qt.io/Jom</a>.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
 </div>
 <div class="sect4">
 <h5 id="_installationsverzeichnisrelevante_pfade">Installationsverzeichnis/Relevante Pfade</h5>
 <div class="paragraph">
-<p>Sofern nicht in der Datei <code>qwtconfig.pri</code> ein anderer Installationspräfix in der Variable <code>QWT_INSTALL_PREFIX</code> eingestellt wurde, ist die Bibliothek nach dem Erstellen unter <code>c:\Qwt-6.3.0</code> installiert:</p>
+<p>Sofern nicht in der Datei <code>qwtconfig.pri</code> ein anderer Installationspräfix in der Variable <code>QWT_INSTALL_PREFIX</code> eingestellt wurde, ist die Bibliothek nach dem Erstellen unter <code>C:\Qwt-6.3.0</code> installiert:</p>
 </div>
 <div class="literalblock">
 <div class="content">
-<pre>c:\Qwt-6.3.0\include  - Header-Dateien
-c:\Qwt-6.3.0\lib      - Bibliothek/DLLs
-c:\Qwt-6.3.0\doc\html - API Dokumentation (`index.html` in diesem Verzeichnis öffnen)</pre>
+<pre>C:\Qwt-6.3.0\include          - Header-Dateien
+C:\Qwt-6.3.0\lib              - Bibliothek/DLLs
+C:\Qwt-6.3.0\features         - QMake-Dateien, u.a. qwt.prf
+C:\Qwt-6.3.0\plugins\designer - Qt Designer Plugin
+C:\Qwt-6.3.0\doc\html         - API Dokumentation (index.html in diesem Verzeichnis öffnen)</pre>
 </div>
+</div>
+<div class="paragraph">
+<p>Unter Windows werden Release- und Debug-Version der Bibliothek gebaut. Die Debug-Version hat ein angehängtes <code>d</code> im Namen, also <code>qwtd.dll</code> statt <code>qwt.dll</code>.</p>
+</div>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Damit Windows die DLL beim Programmstart findet, muss das Verzeichnis <code>C:\Qwt-6.3.0\lib</code> im <code>PATH</code> enthalten sein, oder man kopiert die DLL in das Verzeichnis der ausführbaren Datei.</p>
+</div>
+</td>
+</tr>
+</table>
 </div>
 </div>
 </div>
 <div class="sect3">
-<h4 id="_linuxmac">17.2.2. Linux/Mac</h4>
+<h4 id="sec:buildingLinux">17.2.4. Linux/Mac</h4>
+<div class="paragraph">
+<p>Zunächst braucht man Compiler, <code>make</code> und die Entwicklungspakete von Qt:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="sh"><span class="c"># Debian/Ubuntu</span>
+<span class="nb">sudo </span>apt <span class="nb">install </span>build-essential qt6-base-dev qt6-svg-dev qt6-tools-dev
 
+<span class="c"># Fedora</span>
+<span class="nb">sudo </span>dnf <span class="nb">install </span>gcc-c++ make qt6-qtbase-devel qt6-qtsvg-devel qt6-qttools-devel</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Das jeweils letzte Paket (<code>qt6-tools-dev</code> bzw. <code>qt6-qttools-devel</code>) wird nur für das Designer-Plugin benötigt. Auf dem Mac installiert man stattdessen die Xcode-Kommandozeilenwerkzeuge (<code>xcode-select --install</code>) und Qt mit dem Qt-Installationsprogramm.</p>
+</div>
+<div class="paragraph">
+<p>Danach das Archiv entpacken, bei Bedarf <code>qwtconfig.pri</code> anpassen (siehe <a href="#sec:qwtconfig">Kapitel 17.2.2</a>), bauen und installieren:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="sh"><span class="nb">tar </span>xjf qwt-6.3.0.tar.bz2
+<span class="nb">cd </span>qwt-6.3.0
+<span class="c"># Makefile erstellen</span>
+qmake6 qwt.pro
+<span class="c"># Bibliothek und Plugin/Beispiele bauen</span>
+make <span class="nt">-j8</span>
+<span class="c"># Bibliothek installieren</span>
+<span class="nb">sudo </span>make <span class="nb">install</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Die <code>qmake</code>-Variante bestimmt, für welche Qt-Version gebaut wird. Bei einem mit dem Qt-Installationsprogramm installierten Qt gibt man den vollständigen Pfad an, z.B. <code>~/Qt/6.10.3/gcc_64/bin/qmake</code> unter Linux oder <code>~/Qt/6.10.3/macos/bin/qmake</code> auf dem Mac.</p>
+</div>
+<div class="paragraph">
+<p>Die Verzeichnisse unterhalb von <code>/usr/local/qwt-6.3.0</code> sind die gleichen wie unter Windows. Es gibt allerdings nur eine Version der Bibliothek, ohne angehängtes <code>d</code>. Diese wird auch für Debug-Versionen des eigenen Programms verwendet.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Auf dem Mac wird Qwt als Framework gebaut (<code>lib/qwt.framework</code>), wenn auch Qt als Framework vorliegt. Die Datei <code>qwt.prf</code> berücksichtigt das. Für die unten gezeigte CMake-Datei kommentiert man in <code>qwtconfig.pri</code> die Zeile <code>QWT_CONFIG += QwtFramework</code> aus, sodass eine normale Bibliothek entsteht.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect3">
+<h4 id="sec:projectFilesSource">17.2.5. Beispiele für minimalistische QMake und CMake Dateien</h4>
+<div class="paragraph">
+<p>Im Vergleich zu den Projektdateien für die Distributionspakete (siehe <a href="#sec:projectFilesPackages">Kapitel 17.1.1</a>) gibt es zwei Unterschiede: Die Bibliothek heißt einfach nur <code>qwt</code> und das Installationsverzeichnis muss angegeben werden, da es nicht zu den Standardsuchpfaden gehört.</p>
+</div>
+<div class="paragraph">
+<p>Bei QMake bindet man die mitinstallierte Datei <code>qwt.prf</code> ein. Diese setzt Include- und Linkerpfade, ergänzt die benötigten Qt-Module und wählt unter Windows die Debug- oder Release-Version der Bibliothek aus:</p>
+</div>
+<div class="listingblock">
+<div class="title">QMake-Projektdatei <code>MyPlot.pro</code> für ein selbst gebautes Qwt</div>
+<div class="content">
+<pre class="rouge highlight"><code data-lang="makefile"><span class="nv">TARGET</span>   <span class="o">=</span> MyPlot
+<span class="nv">QT</span>      <span class="o">+=</span> core gui widgets
+<span class="nv">CONFIG</span>  <span class="o">+=</span> c++17
+
+<span class="err">win32</span> <span class="err">{</span>
+	<span class="nl">include( C</span><span class="o">:</span><span class="nf">/Qwt-6.3.0/features/qwt.prf )</span>
+<span class="err">}</span>
+<span class="err">else</span> <span class="err">{</span>
+	<span class="err">include(</span> <span class="err">/usr/local/qwt-6.3.0/features/qwt.prf</span> <span class="err">)</span>
+	<span class="c"># Pfad zur Bibliothek im Programm hinterlegen
+</span>	<span class="nv">QMAKE_RPATHDIR</span> <span class="o">+=</span> <span class="p">$${</span>QWT_INSTALL_LIBS<span class="p">}</span>
+<span class="err">}</span>
+
+<span class="nv">SOURCES</span> <span class="o">+=</span> main.cpp</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Wie man die Pfade stattdessen von Hand angibt, wird in <a href="#sec:tutorial1">Kapitel 2</a> gezeigt.</p>
+</div>
+<div class="paragraph">
+<p>Bei CMake legt man das Installationsverzeichnis in einer Variable ab:</p>
+</div>
+<div class="listingblock">
+<div class="title">CMake-Projektdatei <code>CMakeLists.txt</code> für ein selbst gebautes Qwt</div>
+<div class="content">
+<pre class="rouge highlight"><code data-lang="cmake"><span class="nb">cmake_minimum_required</span><span class="p">(</span>VERSION 3.16<span class="p">)</span>
+<span class="nb">project</span><span class="p">(</span>MyPlot LANGUAGES CXX<span class="p">)</span>
+
+<span class="nb">set</span><span class="p">(</span>CMAKE_CXX_STANDARD 17<span class="p">)</span>
+<span class="nb">set</span><span class="p">(</span>CMAKE_CXX_STANDARD_REQUIRED ON<span class="p">)</span>
+
+<span class="nb">find_package</span><span class="p">(</span>Qt6 REQUIRED COMPONENTS Widgets<span class="p">)</span>
+
+<span class="nb">if</span><span class="p">(</span>WIN32<span class="p">)</span>
+	<span class="nb">set</span><span class="p">(</span>QWT_ROOT <span class="s2">"C:/Qwt-6.3.0"</span> CACHE PATH <span class="s2">"Qwt-Installationsverzeichnis"</span><span class="p">)</span>
+	<span class="c1"># die Debug-Version der Bibliothek heißt qwtd</span>
+	<span class="nb">set</span><span class="p">(</span>QWT_LIBRARY <span class="s2">"</span><span class="si">${</span><span class="nv">QWT_ROOT</span><span class="si">}</span><span class="s2">/lib/$&lt;IF:$&lt;CONFIG:Debug&gt;,qwtd,qwt&gt;.lib"</span><span class="p">)</span>
+	<span class="nb">if</span><span class="p">(</span>MINGW<span class="p">)</span>
+		<span class="nb">set</span><span class="p">(</span>QWT_LIBRARY <span class="s2">"</span><span class="si">${</span><span class="nv">QWT_ROOT</span><span class="si">}</span><span class="s2">/lib/lib$&lt;IF:$&lt;CONFIG:Debug&gt;,qwtd,qwt&gt;.a"</span><span class="p">)</span>
+	<span class="nb">endif</span><span class="p">()</span>
+<span class="nb">else</span><span class="p">()</span>
+	<span class="nb">set</span><span class="p">(</span>QWT_ROOT <span class="s2">"/usr/local/qwt-6.3.0"</span> CACHE PATH <span class="s2">"Qwt-Installationsverzeichnis"</span><span class="p">)</span>
+	<span class="nb">find_library</span><span class="p">(</span>QWT_LIBRARY qwt PATHS <span class="si">${</span><span class="nv">QWT_ROOT</span><span class="si">}</span>/lib NO_DEFAULT_PATH<span class="p">)</span>
+<span class="nb">endif</span><span class="p">()</span>
+
+<span class="nb">add_executable</span><span class="p">(</span>MyPlot main.cpp<span class="p">)</span>
+<span class="nb">target_include_directories</span><span class="p">(</span>MyPlot PRIVATE <span class="si">${</span><span class="nv">QWT_ROOT</span><span class="si">}</span>/include<span class="p">)</span>
+<span class="c1"># entfällt, wenn Qwt als statische Bibliothek gebaut wurde</span>
+<span class="nb">target_compile_definitions</span><span class="p">(</span>MyPlot PRIVATE QWT_DLL<span class="p">)</span>
+<span class="nb">target_link_libraries</span><span class="p">(</span>MyPlot PRIVATE Qt6::Widgets <span class="si">${</span><span class="nv">QWT_LIBRARY</span><span class="si">}</span><span class="p">)</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Beim Erstellen gibt man bei Bedarf die Pfade zu Qt und Qwt an:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="sh">cmake <span class="nt">-S</span> <span class="nb">.</span> <span class="nt">-B</span> build <span class="nt">-DCMAKE_PREFIX_PATH</span><span class="o">=</span><span class="nv">$HOME</span>/Qt/6.10.3/gcc_64 <span class="nt">-DQWT_ROOT</span><span class="o">=</span>/usr/local/qwt-6.3.0
+cmake <span class="nt">--build</span> build</code></pre>
+</div>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Das Makro <code>QWT_DLL</code> kennzeichnet die Klassen der Bibliothek als aus einer DLL importiert, was vor allem beim Visual Studio Compiler wichtig ist. Bei QMake wird es durch die Datei <code>qwt.prf</code> gesetzt.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="admonitionblock caution">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-caution" title="Achtung"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Unter Linux wird auch eine Datei für <code>pkg-config</code> installiert. In Version 6.3.0 verweist diese aber selbst bei einem für Qt 6 gebauten Qwt (<code>Qt6Qwt6.pc</code>) auf die Qt 5-Module. Man sollte sie für Qt 6-Projekte daher nicht verwenden.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>Falls das Programm beim Start <code>libqwt.so.6.3</code> nicht findet, fehlt der Pfad zur Bibliothek. Mit <code>ldd MyPlot</code> kann man das prüfen. Zum Testen reicht es, die Umgebungsvariable <code>LD_LIBRARY_PATH</code> zu setzen:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="sh"><span class="nv">LD_LIBRARY_PATH</span><span class="o">=</span>/usr/local/qwt-6.3.0/lib ./MyPlot</code></pre>
+</div>
+</div>
 </div>
 </div>
 <div class="sect2">
 <h3 id="sec:designerPlugins">17.3. Qt Designer Plugins</h3>
-<div class="olist lowerroman">
-<ol class="lowerroman" type="i">
+<div class="paragraph">
+<p>Mit dem Designer-Plugin erscheinen die Qwt-Klassen in der Komponentenpalette von Qt Designer und Qt Creator. Für das Programm selbst wird das Plugin nicht benötigt.</p>
+</div>
+<div class="admonitionblock caution">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-caution" title="Achtung"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Qt Designer Plugins müssen immer zur installierten Qt Creator/Designer-Version passen. Entscheidend ist dabei die Qt-Version, mit der Qt Creator bzw. Qt Designer selbst gebaut wurde, nicht die Qt-Version des eigenen Projekts:</p>
+</div>
+<div class="ulist">
+<ul>
 <li>
-<p>wie erstellt man die Designerplugins und bekommt die in die Komponentenpalette&#8230;&#8203;</p>
+<p>die Hauptversion muss gleich sein (Qt 5 oder Qt 6),</p>
 </li>
-</ol>
+<li>
+<p>das Plugin darf nicht mit einer neueren Qt-Version gebaut sein,</p>
+</li>
+<li>
+<p>unter Windows muss auch der Compiler passen. Qt Creator wird üblicherweise mit Visual Studio gebaut, sodass ein mit MinGW gebautes Plugin dort nicht geladen wird.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Die von Qt Creator verwendete Version steht im Dialog <em>Hilfe</em> &#8594; <em>Über Qt Creator</em>.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="sect3">
+<h4 id="_plugin_erstellen">17.3.1. Plugin erstellen</h4>
+<div class="paragraph">
+<p>Bei den Distributionspaketen ist das Plugin im Entwicklungspaket enthalten und wird gleich in das richtige Verzeichnis installiert. Hier ist nichts weiter zu tun.</p>
+</div>
+<div class="paragraph">
+<p>Beim Bauen aus dem Quelltext muss in der <code>qwtconfig.pri</code> die Option <code>QwtDesigner</code> eingeschaltet sein (Standard im Release-Archiv):</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="makefile"><span class="nv">QWT_CONFIG</span>     <span class="o">+=</span> QwtDesigner</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Das Plugin wird dann zusammen mit der Bibliothek gebaut und in das Unterverzeichnis <code>plugins/designer</code> des Installationsverzeichnisses installiert. Fehlen die Entwicklungsdateien von Qt Designer, gibt <code>qmake</code> nur eine Warnung aus und das Plugin wird nicht gebaut.</p>
+</div>
+<div class="paragraph">
+<p>Unter Windows ist zusätzlich <code>QwtDesignerSelfContained</code> eingeschaltet. Damit werden alle Qwt-Klassen direkt in das Plugin kompiliert, sodass Qt Designer die Qwt-DLL nicht finden muss.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_plugin_in_qt_designer_und_qt_creator_einbinden">17.3.2. Plugin in Qt Designer und Qt Creator einbinden</h4>
+<div class="paragraph">
+<p>Qt Designer und Qt Creator durchsuchen nur bestimmte Verzeichnisse. Es gibt daher zwei Möglichkeiten.</p>
+</div>
+<div class="paragraph">
+<p><strong>Variante 1: Suchpfad erweitern.</strong> Man setzt die Umgebungsvariable <code>QT_PLUGIN_PATH</code> auf das Verzeichnis <code>plugins</code> der Qwt-Installation (ohne <code>designer</code>) und startet das Programm aus derselben Kommandozeile:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="sh"><span class="nb">export </span><span class="nv">QT_PLUGIN_PATH</span><span class="o">=</span>/usr/local/qwt-6.3.0/plugins
+qtcreator</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><strong>Variante 2: Plugin kopieren.</strong> Man kopiert die Plugin-Datei (<code>qwt_designer_plugin.dll</code> bzw. <code>libqwt_designer_plugin.so</code>) in das Plugin-Verzeichnis des jeweiligen Programms:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Tabelle 25. Verzeichnisse für Designer-Plugins</caption>
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Programm</th>
+<th class="tableblock halign-left valign-top">Verzeichnis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Qt Designer</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>plugins/designer</code> in der Qt-Installation, z.B. <code>C:\Qt\6.10.3\msvc2022_64\plugins\designer</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Qt Creator (Windows)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>bin\plugins\designer</code> in der Qt Creator-Installation</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Qt Creator (Linux)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>lib/Qt/plugins/designer</code> in der Qt Creator-Installation</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Qt Creator (Mac)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Qt Creator.app/Contents/PlugIns/designer</code></p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Nach einem Neustart sind die Qwt-Klassen in der Komponentenpalette zu finden.</p>
+</div>
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Falls die Qwt-Klassen nicht auftauchen, zeigt Qt Creator im Dialog <em>Extras</em> &#8594; <em>Formulareditor</em> &#8594; <em>Über Qt Designer-Plugins</em> die geladenen und die fehlerhaften Plugins an. Mehr Details bekommt man, wenn man vor dem Start in der Kommandozeile die Umgebungsvariable <code>QT_DEBUG_PLUGINS=1</code> setzt. Qt Creator lädt die Plugins erst, wenn man eine ui-Datei öffnet.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
 </div>
 </div>
 <div class="sect2">
-<h3 id="_verwendung_des_plots_in_eigenen_programmen">17.4. Verwendung des Plots in eigenen Programmen</h3>
-<div class="sect3">
-<h4 id="_windows_2">17.4.1. Windows</h4>
-
-</div>
-<div class="sect3">
-<h4 id="_linuxmac_2">17.4.2. Linux/Mac</h4>
-
-</div>
-</div>
-<div class="sect2">
-<h3 id="sec:usingQwtPlot">17.5. Das QwtPlot in eine Designer-Oberfläche/ui-Datei integrieren</h3>
+<h3 id="sec:usingQwtPlot">17.4. Das QwtPlot in eine Designer-Oberfläche/ui-Datei integrieren</h3>
 <div class="paragraph">
 <p>Wenn man mittels Qt Designer eine Programmoberfläche baut, möchte man da vielleicht auch ein <code>QwtPlot</code> einbetten. Das kann man auf zwei verschiedene Arten machen:</p>
 </div>
@@ -11063,7 +11730,7 @@ c:\Qwt-6.3.0\doc\html - API Dokumentation (`index.html` in diesem Verzeichnis ö
 </ol>
 </div>
 <div class="sect3">
-<h4 id="_definition_eines_platzhalterwidgets">17.5.1. Definition eines Platzhalterwidgets</h4>
+<h4 id="_definition_eines_platzhalterwidgets">17.4.1. Definition eines Platzhalterwidgets</h4>
 <div class="paragraph">
 <p>Zur Erklärung wird im Qt Designer ein einfaches Widget entworfen:</p>
 </div>
@@ -11102,15 +11769,15 @@ c:\Qwt-6.3.0\doc\html - API Dokumentation (`index.html` in diesem Verzeichnis ö
 </div>
 </div>
 <div class="sect3">
-<h4 id="_verwendung_der_designer_plugins">17.5.2. Verwendung der Designer-Plugins</h4>
+<h4 id="_verwendung_der_designer_plugins">17.4.2. Verwendung der Designer-Plugins</h4>
 <div class="paragraph">
-<p>Dazu muss man die QtDesigner-Plugins zunächst erstellen und integrieren.</p>
-</div>
-<div class="paragraph">
-<p>TODO :</p>
+<p>Dazu muss man die Qt Designer Plugins zunächst erstellen und integrieren (siehe <a href="#sec:designerPlugins">Kapitel 17.3</a>).</p>
 </div>
 <div class="paragraph">
 <p>Wenn man die erstmal installiert hat, kann man ein <code>QwtPlot</code> direkt aus der Komponentenpalette in den Entwurf ziehen und ist fertig.</p>
+</div>
+<div class="paragraph">
+<p>In beiden Fällen erzeugt der <code>uic</code> aus der ui-Datei Quelltext, der die Header-Datei von <code>QwtPlot</code> einbindet. Include-Pfad und Bibliothek müssen also auch bei Verwendung der Plugins in der Projektdatei stehen. Bei CMake schaltet man außerdem mit <code>set(CMAKE_AUTOUIC ON)</code> und <code>set(CMAKE_AUTOMOC ON)</code> die Verarbeitung der ui-Dateien und der Qt-Klassen ein.</p>
 </div>
 </div>
 </div>
