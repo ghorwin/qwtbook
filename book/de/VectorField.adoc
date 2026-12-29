@@ -1,0 +1,349 @@
+:imagesdir: ../images
+
+<<<
+[[sec:vectorField]]
+# Vektorfelder
+
+Strömungen, Wärmeströme, elektrische oder magnetische Felder: Bei solchen Daten gehört zu jedem Punkt nicht nur ein Zahlenwert, sondern ein _Vektor_ mit Richtung und Betrag. Dafür gibt es das Zeichenelement `QwtPlotVectorField` (Header `QwtPlotVectorField` bzw. `qwt_plot_vectorfield.h`), das für jeden Datenpunkt einen Pfeil zeichnet.
+
+.Windgeschwindigkeiten bei der Umströmung eines Zylinders
+image::VectorField/VectorField_Simple.png[pdfwidth=10cm]
+
+Das Aussehen der Pfeile wird durch folgende Eigenschaften bestimmt:
+
+- die *Richtung* ergibt sich aus den Vektorkomponenten,
+- der *Betrag* wird als Länge des Pfeils, als Farbe oder durch beides dargestellt,
+- der *Bezugspunkt* legt fest, ob der Pfeil am Datenpunkt beginnt, endet oder mittig darauf liegt,
+- das *Symbol* bestimmt die Form des Pfeils.
+
+Alle Diagramme in diesem Kapitel stammen aus dem Beispielprojekt `code/VectorFieldGallery`.
+
+
+## Ein einfaches Vektorfeld
+
+Ein Datenpunkt ist vom Typ `QwtVectorFieldSample` und besteht aus der Position `x`, `y` und den Vektorkomponenten `vx`, `vy`. Im Beispiel liefert die Funktion `windVelocity()` die Windgeschwindigkeit in m/s an der Stelle x,y:
+
+[source,cpp]
+----
+// Datenpunkte auf einem Raster mit 0,25 m Abstand erzeugen
+QVector<QwtVectorFieldSample> samples;
+for (double x = -3; x <= 3; x += 0.25) {
+	for (double y = -2; y <= 2; y += 0.25) {
+		if (x*x + y*y <= 1)
+			continue; // im Zylinder gibt es keine Strömung
+		const QPointF v = windVelocity(x, y);
+		samples.append(QwtVectorFieldSample(x, y, v.x(), v.y()));
+	}
+}
+
+QwtPlotVectorField * field = new QwtPlotVectorField("Windgeschwindigkeit");
+field->setRenderHint(QwtPlotItem::RenderAntialiased, true);
+field->setPen(QColor(0,40,180));
+field->setMagnitudeScaleFactor(6); // 1 m/s entspricht 6 Pixeln
+field->setSamples(samples);
+field->attach(plot);               // Plot wird Besitzer
+----
+
+Die Datenpunkte müssen nicht auf einem regelmäßigen Raster liegen, und auch ihre Reihenfolge ist egal. Vektoren mit dem Betrag 0 werden nicht gezeichnet.
+
+[IMPORTANT]
+====
+Ohne `setMagnitudeScaleFactor()` ist der Skalierungsfaktor 1, d.h. ein Vektor mit dem Betrag 2 wird als 2 Pixel langer Pfeil gezeichnet. Sieht man im Diagramm nur kleine Punkte oder umgekehrt ein wildes Durcheinander viel zu langer Pfeile, dann passt meist dieser Faktor nicht zu den Daten.
+====
+
+Die Daten kann man auf drei Wegen übergeben:
+
+- `setSamples( const QVector< QwtVectorFieldSample >& )` : erwartet wie im Beispiel einen Vektor mit Datenpunkten
+- `setSamples( QwtVectorFieldData* )` : erwartet ein Datenobjekt, welches Eigentum des Vektorfelds wird
+- `setData( QwtSeriesData< QwtVectorFieldSample >* )` : erwartet ein beliebiges, auch selbst implementiertes `QwtSeriesData` Objekt (siehe <<sec:seriesData>>), das ebenfalls Eigentum des Vektorfelds wird. Damit kann man z.B. die Ergebnisse einer Simulation anzeigen, ohne sie zu kopieren.
+
+
+[[sec:vectorFieldLength]]
+## Länge und Richtung der Pfeile
+
+### Länge
+
+Die Länge eines Pfeils wird in _Pixeln_ berechnet, und zwar als Betrag des Vektors multipliziert mit dem Skalierungsfaktor. Sie hängt also nicht von den Achsen ab. Beim Hineinzoomen bleiben die Pfeile gleich lang und rücken nur weiter auseinander.
+
+Zusätzlich kann man die Länge nach unten und oben begrenzen:
+
+[source,cpp]
+----
+field->setMagnitudeScaleFactor(6);
+field->setMinArrowLength(5);  // auch kleine Vektoren bleiben erkennbar
+field->setMaxArrowLength(30); // Ausreißer überdecken nicht das halbe Diagramm
+----
+
+Bei begrenzten Pfeilen kann man den Betrag natürlich nicht mehr an der Länge ablesen.
+
+[TIP]
+====
+Einen brauchbaren Skalierungsfaktor kann man aus den Daten berechnen. Liegen die Datenpunkte im Diagramm etwa 20 Pixel auseinander und soll der längste Pfeil gerade bis zum Nachbarpunkt reichen, dann nimmt man 20 geteilt durch den größten Betrag:
+
+[source,cpp]
+----
+double maxMagnitude = 0;
+for (const QwtVectorFieldSample & s : samples)
+	maxMagnitude = std::max(maxMagnitude, std::hypot(s.vx, s.vy));
+if (maxMagnitude > 0)
+	field->setMagnitudeScaleFactor(20/maxMagnitude);
+----
+====
+
+### Richtung und Achsenmaßstab
+
+Auch die Richtung wird in Bildschirmkoordinaten bestimmt: Ein Vektor (1,1) zeigt immer genau im Winkel von 45° nach rechts oben, egal welche Bereiche die Achsen haben. Nur bei umgedrehten Achsen wird der Pfeil passend gespiegelt.
+
+Das ist dann wichtig, wenn x und y Ortskoordinaten sind. Haben beide Achsen einen unterschiedlichen Maßstab, dann wird die Geometrie verzerrt, die Pfeile aber nicht. Die folgende Abbildung zeigt einen Wirbel, bei dem alle Pfeile tangential zur kreisförmigen Stromlinie verlaufen müssten:
+
+.Kreisförmige Stromlinie bei gleichem (links) und unterschiedlichem Achsenmaßstab (rechts)
+image::VectorField/AspectRatio.png[pdfwidth=13cm]
+
+Im rechten Diagramm passen Pfeile und Stromlinie nicht mehr zusammen. Bei räumlichen Vektorfeldern sollten daher beide Achsen den gleichen Maßstab haben. Dafür gibt es in Qwt die Hilfsklasse `QwtPlotRescaler`, welche die Achsen auch bei Änderung der Fenstergröße anpasst:
+
+[source,cpp]
+----
+// Rescaler gehört der Zeichenfläche (QObject-Parent) und wird mit dieser gelöscht
+QwtPlotRescaler * rescaler = new QwtPlotRescaler(plot->canvas(),
+	QwtPlot::xBottom, QwtPlotRescaler::Fitting);
+// diese Bereiche sollen mindestens sichtbar sein
+rescaler->setIntervalHint(QwtPlot::xBottom, QwtInterval(-1.5, 1.5));
+rescaler->setIntervalHint(QwtPlot::yLeft, QwtInterval(-1.5, 1.5));
+----
+
+Mit der Einstellung `QwtPlotRescaler::Fitting` sind die angegebenen Bereiche immer vollständig zu sehen. Passt das Seitenverhältnis der Zeichenfläche nicht dazu, wird eine der beiden Achsen verlängert.
+
+[NOTE]
+====
+Der `QwtPlotRescaler` passt standardmäßig _alle_ Achsen an. Verwendet man die rechte Achse für etwas anderes, z.B. für eine Farblegende, muss man sie mit `rescaler->setAspectRatio(QwtPlot::yRight, 0)` davon ausnehmen.
+====
+
+
+[[sec:vectorFieldColor]]
+## Betrag als Farbe
+
+Ob der Betrag als Länge oder als Farbe dargestellt wird, legt man mit `setMagnitudeMode()` fest. Beide Modi werden unabhängig voneinander ein- und ausgeschaltet:
+
+- `QwtPlotVectorField::MagnitudeAsLength` - der Betrag bestimmt die Länge (standardmäßig eingeschaltet)
+- `QwtPlotVectorField::MagnitudeAsColor` - der Betrag bestimmt die Farbe
+
+Für die Farbe braucht man zusätzlich eine Farbtabelle (siehe <<sec:QwtColorMap>>):
+
+[source,cpp]
+----
+QwtLinearColorMap * colorMap = new QwtLinearColorMap(QColor(30,60,200), QColor(200,0,30));
+colorMap->addColorStop(0.5, QColor(0,160,120));
+colorMap->addColorStop(0.75, QColor(240,160,0));
+
+field->setColorMap(colorMap); // Vektorfeld wird Besitzer der Farbtabelle
+field->setMagnitudeMode(QwtPlotVectorField::MagnitudeAsColor, true);
+----
+
+.Verschiedene Darstellungen des Betrags
+image::VectorField/MagnitudeModes.png[pdfwidth=15cm]
+
+[CAUTION]
+====
+Schaltet man `MagnitudeAsColor` ein, ohne eine Farbtabelle zu setzen, wird _gar nichts_ gezeichnet. Eine Warnung gibt es nicht.
+====
+
+### Einheitliche Pfeillänge
+
+Soll nur die Farbe den Betrag zeigen, liegt es nahe, `MagnitudeAsLength` einfach auszuschalten. Das führt aber nicht zu gleich langen Pfeilen, sondern zu Pfeilen mit der Länge 0. Beim Standardsymbol ist dann nichts mehr zu sehen, beim `QwtVectorFieldArrow` bleibt nur die Pfeilspitze übrig (im Bild unten rechts).
+
+Für Pfeile mit einheitlicher Länge (unten links) lässt man `MagnitudeAsLength` eingeschaltet und setzt die minimale und maximale Länge auf denselben Wert:
+
+[source,cpp]
+----
+field->setMinArrowLength(12);
+field->setMaxArrowLength(12);
+----
+
+### Wertebereich und Farblegende
+
+Standardmäßig bestimmt das Vektorfeld den Wertebereich der Farben selbst, vom kleinsten bis zum größten Betrag in den Daten. Mit jedem neuen Datensatz ändert sich damit die Bedeutung der Farben. Bei Animationen oder beim Vergleich mehrerer Diagramme gibt man den Bereich daher besser fest vor. Und spätestens für die Farblegende muss man ihn kennen:
+
+[source,cpp]
+----
+const QwtInterval range(0, 4); // Wertebereich der Farben in [m/s]
+field->setMagnitudeRange(range);
+
+// Farblegende an der rechten Achse
+plot->setAxisVisible(QwtPlot::yRight, true);
+plot->setAxisScale(QwtPlot::yRight, range.minValue(), range.maxValue());
+plot->setAxisTitle(QwtPlot::yRight, QwtText("Geschwindigkeit [m/s]"));
+QwtScaleWidget * colorScale = plot->axisWidget(QwtPlot::yRight);
+colorScale->setColorBarEnabled(true);
+colorScale->setColorBarWidth(16);
+colorScale->setColorMap(range, createColorMap()); // eigenes Farbtabellenobjekt für das Widget
+plot->plotLayout()->setAlignCanvasToScales(true);
+----
+
+.Vektorfeld mit Farblegende
+image::VectorField/ColorLegend.png[pdfwidth=11cm]
+
+Die Funktion `createColorMap()` erstellt die Farbtabelle von oben. Vektorfeld und Farblegende brauchen jeweils ein eigenes Objekt, da beide ihre Farbtabelle löschen. Weitere Details zur Farblegende stehen in <<sec:axisColorBar>>.
+
+[NOTE]
+====
+Die Funktion `magnitudeRange()` liefert nur den mit `setMagnitudeRange()` gesetzten Bereich zurück, nicht den automatisch bestimmten. Hat man keinen Bereich gesetzt, erhält man ein ungültiges Intervall. Zurück zur Automatik kommt man mit `setMagnitudeRange(QwtInterval())`.
+====
+
+
+[[sec:vectorFieldOrigin]]
+## Bezugspunkt der Pfeile
+
+Mit `setIndicatorOrigin()` legt man fest, wie der Pfeil zum Datenpunkt liegt:
+
+- `QwtPlotVectorField::OriginHead` - die Pfeilspitze liegt auf dem Datenpunkt (Standard)
+- `QwtPlotVectorField::OriginCenter` - der Pfeil liegt mittig auf dem Datenpunkt
+- `QwtPlotVectorField::OriginTail` - der Pfeil beginnt am Datenpunkt
+
+.Lage der Pfeile bezogen auf die Datenpunkte (rot)
+image::VectorField/IndicatorOrigin.png[pdfwidth=15cm]
+
+Bei Feldern auf einem Raster sieht `OriginCenter` meist am besten aus, weil die Pfeile dann gleichmäßig um die Datenpunkte verteilt sind. `OriginTail` passt gut, wenn etwas vom Datenpunkt ausgeht, z.B. die Geschwindigkeit eines Fahrzeugs an seiner aktuellen Position.
+
+[NOTE]
+====
+In Qwt 6.3.0 löst `setIndicatorOrigin()` kein automatisches Neuzeichnen aus, auch wenn _autoReplot_ eingeschaltet ist. Ändert man den Bezugspunkt nachträglich, muss man selbst `plot->replot()` aufrufen.
+====
+
+
+[[sec:vectorFieldSymbols]]
+## Pfeilsymbole
+
+Qwt bringt zwei Pfeilsymbole mit, die man mit `setSymbol()` setzt:
+
+.Pfeilsymbole in Qwt
+[cols="3,5,3",options="header"]
+|====================
+| Klasse | Aussehen | Farbe
+| `QwtVectorFieldThinArrow` | Pfeil aus einfachen Linien (Standard), bei kurzen Pfeilen wird auch die Spitze kleiner | `setPen()`
+| `QwtVectorFieldArrow` | ausgefüllter Pfeil mit Umriss, die Spitze ist immer gleich groß | `setBrush()` für die Füllung, `setPen()` für den Umriss
+|====================
+
+.Die beiden Pfeilsymbole und ein eigenes Symbol
+image::VectorField/Symbols.png[pdfwidth=16cm]
+
+Für die ausgefüllten Pfeile in der Mitte schaltet man den Umriss am besten aus:
+
+[source,cpp]
+----
+field->setSymbol(new QwtVectorFieldArrow(5, 1.5)); // Vektorfeld wird Besitzer des Symbols
+field->setPen(Qt::NoPen);
+field->setBrush(QColor(0,40,180));
+----
+
+Die beiden Argumente von `QwtVectorFieldArrow` heißen zwar `headWidth` und `tailWidth`, sind aber jeweils nur die _halbe_ Breite von Spitze und Schaft. Im Beispiel ist die Spitze also 10 Pixel und der Schaft 3 Pixel breit. `headWidth` ist gleichzeitig die Länge der Spitze und damit die kleinste mögliche Länge des Pfeils: Alle Vektoren, die kürzer wären, sehen gleich aus.
+
+[NOTE]
+====
+Bei eingeschaltetem `MagnitudeAsColor` werden `setPen()` und `setBrush()` ignoriert. Linien und Füllung erhalten beide die Farbe aus der Farbtabelle, und die Linien sind immer 1 Pixel breit.
+====
+
+### Eigene Symbole
+
+Für eigene Symbole leitet man eine Klasse von `QwtVectorFieldSymbol` ab und implementiert drei Funktionen. Das Symbol wird dabei immer waagerecht gezeichnet, mit der Spitze am Punkt 0,0 und nach rechts zeigend. Um das Verschieben und Drehen kümmert sich das Vektorfeld.
+
+Die Nadeln rechts im Bild sind einfache Dreiecke, die mit der Länge auch breiter werden:
+
+[source,cpp]
+----
+class NeedleSymbol : public QwtVectorFieldSymbol {
+public:
+	// wird vor jedem Zeichnen mit der berechneten Pfeillänge aufgerufen
+	void setLength(qreal length) override { m_length = length; }
+	qreal length() const override { return m_length; }
+
+	void paint(QPainter * painter) const override {
+		// Spitze liegt bei 0,0 und zeigt nach rechts
+		const qreal halfWidth = 0.15*m_length;
+		const QPointF points[3] = {
+			QPointF(0, 0), QPointF(-m_length, halfWidth), QPointF(-m_length, -halfWidth)
+		};
+		painter->drawConvexPolygon(points, 3);
+	}
+
+private:
+	qreal m_length = 10;
+};
+----
+
+Stift und Füllung sind beim Aufruf von `paint()` bereits gesetzt. Dadurch funktioniert das eigene Symbol ohne weiteres Zutun auch mit Farbtabellen. Die Funktion `length()` wird benötigt, um den Pfeil bei `OriginCenter` und `OriginTail` zu verschieben.
+
+
+[[sec:vectorFieldFilter]]
+## Große Datenmengen ausdünnen
+
+Simulationsergebnisse enthalten oft viel mehr Vektoren, als man sinnvoll darstellen kann. Im folgenden Beispiel sind es über 13000. Zeichnet man sie alle, sieht man nur noch eine blaue Fläche:
+
+.Vektorfeld mit über 13000 Datenpunkten, ohne (links) und mit Ausdünnung (rechts)
+image::VectorField/FilterVectors.png[pdfwidth=15cm]
+
+Mit dem Attribut `FilterVectors` legt das Vektorfeld ein Raster über die Zeichenfläche und zeichnet je Rasterzelle nur noch einen Pfeil:
+
+[source,cpp]
+----
+field->setRasterSize(QSizeF(20,20)); // Zellengröße in Pixeln, 20 x 20 ist der Standardwert
+field->setPaintAttribute(QwtPlotVectorField::FilterVectors, true);
+----
+
+`setRasterSize()` alleine bewirkt nichts, das Attribut muss immer zusätzlich eingeschaltet werden.
+
+Position und Vektorkomponenten werden über alle Datenpunkte in der Zelle _gemittelt_. Da die Zellengröße in Pixeln angegeben wird, erscheinen beim Hineinzoomen automatisch mehr Details. Datenpunkte außerhalb der Zeichenfläche werden dabei gleich aussortiert, während sie ohne `FilterVectors` immer mitgezeichnet werden. Bei großen Datenmengen lohnt sich das Attribut also auch wegen der Geschwindigkeit.
+
+[CAUTION]
+====
+Durch die Mittelung können sich entgegengesetzte Vektoren gegenseitig aufheben. Kleine Wirbel, die in eine einzige Rasterzelle passen, verschwinden dadurch, und einzelne Spitzenwerte werden kleiner dargestellt. Zum Ablesen genauer Werte ist die ausgedünnte Darstellung also nicht geeignet.
+====
+
+
+[[sec:vectorFieldSpectrogram]]
+## Vektorfeld über einem Farbverlaufsdiagramm
+
+Vektorfelder lassen sich gut mit einem Spektrogramm (siehe <<sec:spectrograms>>) kombinieren. Das folgende Beispiel zeigt zwei Heizrohre in einer Betondecke: Die Farben stehen für die Temperatur, die Pfeile für die Wärmestromdichte.
+
+.Temperaturfeld und Wärmestromdichte, Pfeillänge linear mit Begrenzung (oben) und logarithmisch (unten)
+image::VectorField/HeatFlux.png[pdfwidth=13cm]
+
+Man fügt dazu einfach beide Zeichenelemente in das Diagramm ein. Das Vektorfeld hat wie die Kurven den z-Wert 20 und liegt damit automatisch über dem Spektrogramm (z-Wert 8).
+
+Im Beispiel ist die Wärmestromdichte direkt an den Rohren mehr als 60-mal so groß wie an den schwächsten Stellen. Bei einem so großen Wertebereich passt eine lineare Skalierung nicht gut: Entweder sind die Pfeile an den Rohren riesig, oder die anderen kaum noch zu erkennen. Im oberen Diagramm wurde die Länge daher mit `setMaxArrowLength(24)` begrenzt, trotzdem sieht man im unteren Teil der Decke fast nichts.
+
+Besser geht es mit einer logarithmischen Skalierung. Die Länge berechnet die virtuelle Funktion `arrowLength()`, die man in einer eigenen Klasse überschreiben kann:
+
+[source,cpp]
+----
+class LogVectorField : public QwtPlotVectorField {
+public:
+	double arrowLength(double magnitude) const override {
+		// Skalierungsfaktor und Begrenzung der Länge übernimmt die Originalfunktion
+		return QwtPlotVectorField::arrowLength(std::log10(1 + magnitude));
+	}
+};
+----
+
+Mit dem Skalierungsfaktor 7 wird ein Pfeil dann bei zehnfachem Betrag etwa 7 Pixel länger. Auf die Farben hat `arrowLength()` keinen Einfluss, diese werden immer mit dem originalen Betrag bestimmt.
+
+
+## Vektorfeld, Achsen und Legende
+
+Bei der automatischen Achsenskalierung (siehe <<sec:autoscaleOptions>>) werden nur die Positionen der Datenpunkte berücksichtigt, nicht die Pfeile. Pfeile am Rand werden daher häufig abgeschnitten. Abhilfe schafft ein etwas größerer Achsenbereich:
+
+[source,cpp]
+----
+const QRectF r = field->boundingRect(); // umschließt nur die Datenpunkte
+const double margin = 0.4;              // zusätzlicher Rand in Plotkoordinaten
+plot->setAxisScale(QwtPlot::xBottom, r.left() - margin, r.right() + margin);
+plot->setAxisScale(QwtPlot::yLeft, r.top() - margin, r.bottom() + margin);
+----
+
+In der Legende erscheint das Vektorfeld mit seinem Pfeilsymbol. Das Icon ist mit 8 x 8 Pixeln allerdings sehr klein, etwas breiter erkennt man den Pfeil besser:
+
+[source,cpp]
+----
+field->setLegendIconSize(QSize(20,10));
+----
+
+Das Icon wird immer mit `pen()` und `brush()` gezeichnet, auch wenn die Pfeile im Diagramm mit einer Farbtabelle eingefärbt sind. Man sollte daher auch bei `MagnitudeAsColor` einen passenden Stift setzen, oder man zeichnet ein eigenes Icon (siehe <<sec:legendIcons>>).
