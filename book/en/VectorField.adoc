@@ -1,0 +1,349 @@
+:imagesdir: ../images
+
+<<<
+[[sec:vectorField]]
+# Vector Fields
+
+Flows, heat fluxes, electric or magnetic fields: with this kind of data, each point has not just a single numeric value but a _vector_ with direction and magnitude. For this there is the plot item `QwtPlotVectorField` (header `QwtPlotVectorField` or `qwt_plot_vectorfield.h`), which draws an arrow for every data point.
+
+.Wind velocities in the flow around a cylinder
+image::VectorField/VectorField_Simple.png[pdfwidth=10cm]
+
+The appearance of the arrows is determined by the following properties:
+
+- the *direction* results from the vector components,
+- the *magnitude* is shown as the length of the arrow, as a color, or both,
+- the *origin* determines whether the arrow starts at the data point, ends there or is centered on it,
+- the *symbol* determines the shape of the arrow.
+
+All diagrams in this chapter are taken from the example project `code/VectorFieldGallery`.
+
+
+## A simple vector field
+
+A data point is of type `QwtVectorFieldSample` and consists of the position `x`, `y` and the vector components `vx`, `vy`. In the example, the function `windVelocity()` returns the wind velocity in m/s at the position x,y:
+
+[source,cpp]
+----
+// create data points on a grid with a spacing of 0.25 m
+QVector<QwtVectorFieldSample> samples;
+for (double x = -3; x <= 3; x += 0.25) {
+	for (double y = -2; y <= 2; y += 0.25) {
+		if (x*x + y*y <= 1)
+			continue; // there is no flow inside the cylinder
+		const QPointF v = windVelocity(x, y);
+		samples.append(QwtVectorFieldSample(x, y, v.x(), v.y()));
+	}
+}
+
+QwtPlotVectorField * field = new QwtPlotVectorField("Wind velocity");
+field->setRenderHint(QwtPlotItem::RenderAntialiased, true);
+field->setPen(QColor(0,40,180));
+field->setMagnitudeScaleFactor(6); // 1 m/s corresponds to 6 pixels
+field->setSamples(samples);
+field->attach(plot);               // plot takes ownership
+----
+
+The data points do not have to lie on a regular grid, and their order does not matter either. Vectors with a magnitude of 0 are not drawn.
+
+[IMPORTANT]
+====
+Without `setMagnitudeScaleFactor()` the scale factor is 1, i.e. a vector with a magnitude of 2 is drawn as an arrow 2 pixels long. If you only see small dots in the diagram or, conversely, a wild tangle of arrows that are far too long, this factor usually does not match the data.
+====
+
+There are three ways to pass the data:
+
+- `setSamples( const QVector< QwtVectorFieldSample >& )` : expects a vector of data points, as in the example
+- `setSamples( QwtVectorFieldData* )` : expects a data object, which becomes the property of the vector field
+- `setData( QwtSeriesData< QwtVectorFieldSample >* )` : expects any `QwtSeriesData` object, including one you have implemented yourself (see <<sec:seriesData>>), which also becomes the property of the vector field. This allows you, for example, to display the results of a simulation without copying them.
+
+
+[[sec:vectorFieldLength]]
+## Length and direction of the arrows
+
+### Length
+
+The length of an arrow is calculated in _pixels_, namely as the magnitude of the vector multiplied by the scale factor. So it does not depend on the axes. When zooming in, the arrows keep their length and just move further apart.
+
+In addition, you can limit the length in both directions:
+
+[source,cpp]
+----
+field->setMagnitudeScaleFactor(6);
+field->setMinArrowLength(5);  // small vectors remain visible, too
+field->setMaxArrowLength(30); // outliers do not cover half of the diagram
+----
+
+With limited arrows, of course, you can no longer read the magnitude from the length.
+
+[TIP]
+====
+A usable scale factor can be calculated from the data. If the data points are about 20 pixels apart in the diagram and the longest arrow should just reach the neighboring point, take 20 divided by the largest magnitude:
+
+[source,cpp]
+----
+double maxMagnitude = 0;
+for (const QwtVectorFieldSample & s : samples)
+	maxMagnitude = std::max(maxMagnitude, std::hypot(s.vx, s.vy));
+if (maxMagnitude > 0)
+	field->setMagnitudeScaleFactor(20/maxMagnitude);
+----
+====
+
+### Direction and axis scale
+
+The direction is determined in screen coordinates as well: a vector (1,1) always points to the upper right at an angle of exactly 45°, no matter which ranges the axes have. Only with inverted axes is the arrow mirrored accordingly.
+
+This becomes important when x and y are spatial coordinates. If the two axes have different scales, the geometry is distorted, but the arrows are not. The following figure shows a vortex in which all arrows should be tangential to the circular streamline:
+
+.Circular streamline with equal (left) and different axis scales (right)
+image::VectorField/AspectRatio.png[pdfwidth=13cm]
+
+In the right diagram, arrows and streamline no longer match. For spatial vector fields, both axes should therefore have the same scale. Qwt provides the helper class `QwtPlotRescaler` for this, which also adjusts the axes when the window size changes:
+
+[source,cpp]
+----
+// rescaler belongs to the canvas (QObject parent) and is deleted together with it
+QwtPlotRescaler * rescaler = new QwtPlotRescaler(plot->canvas(),
+	QwtPlot::xBottom, QwtPlotRescaler::Fitting);
+// these ranges shall be visible at least
+rescaler->setIntervalHint(QwtPlot::xBottom, QwtInterval(-1.5, 1.5));
+rescaler->setIntervalHint(QwtPlot::yLeft, QwtInterval(-1.5, 1.5));
+----
+
+With the setting `QwtPlotRescaler::Fitting`, the given ranges are always completely visible. If the aspect ratio of the canvas does not match, one of the two axes is extended.
+
+[NOTE]
+====
+By default, `QwtPlotRescaler` adjusts _all_ axes. If you use the right axis for something else, e.g. for a color bar, you have to exclude it with `rescaler->setAspectRatio(QwtPlot::yRight, 0)`.
+====
+
+
+[[sec:vectorFieldColor]]
+## Magnitude as color
+
+Whether the magnitude is shown as length or as color is specified with `setMagnitudeMode()`. The two modes are switched on and off independently of each other:
+
+- `QwtPlotVectorField::MagnitudeAsLength` - the magnitude determines the length (enabled by default)
+- `QwtPlotVectorField::MagnitudeAsColor` - the magnitude determines the color
+
+For the color you additionally need a color map (see <<sec:QwtColorMap>>):
+
+[source,cpp]
+----
+QwtLinearColorMap * colorMap = new QwtLinearColorMap(QColor(30,60,200), QColor(200,0,30));
+colorMap->addColorStop(0.5, QColor(0,160,120));
+colorMap->addColorStop(0.75, QColor(240,160,0));
+
+field->setColorMap(colorMap); // vector field takes ownership of the color map
+field->setMagnitudeMode(QwtPlotVectorField::MagnitudeAsColor, true);
+----
+
+.Magnitude as length (top left), as length and color (top right), as color with uniform length (bottom left) and as color without `MagnitudeAsLength` (bottom right)
+image::VectorField/MagnitudeModes.png[pdfwidth=15cm]
+
+[CAUTION]
+====
+If you enable `MagnitudeAsColor` without setting a color map, _nothing at all_ is drawn. There is no warning.
+====
+
+### Uniform arrow length
+
+If only the color is supposed to show the magnitude, it seems obvious to simply switch off `MagnitudeAsLength`. However, this does not result in arrows of equal length, but in arrows of length 0. With the default symbol, nothing is visible any more; with `QwtVectorFieldArrow`, only the arrow head remains (bottom right in the figure).
+
+For arrows of uniform length (bottom left), leave `MagnitudeAsLength` enabled and set the minimum and maximum length to the same value:
+
+[source,cpp]
+----
+field->setMinArrowLength(12);
+field->setMaxArrowLength(12);
+----
+
+### Value range and color bar
+
+By default, the vector field determines the value range of the colors itself, from the smallest to the largest magnitude in the data. The meaning of the colors thus changes with every new data set. For animations or when comparing several diagrams, it is therefore better to specify a fixed range. And for the color bar, at the latest, you have to know it:
+
+[source,cpp]
+----
+const QwtInterval range(0, 4); // value range of the colors in [m/s]
+field->setMagnitudeRange(range);
+
+// color bar at the right axis
+plot->setAxisVisible(QwtPlot::yRight, true);
+plot->setAxisScale(QwtPlot::yRight, range.minValue(), range.maxValue());
+plot->setAxisTitle(QwtPlot::yRight, QwtText("Velocity [m/s]"));
+QwtScaleWidget * colorScale = plot->axisWidget(QwtPlot::yRight);
+colorScale->setColorBarEnabled(true);
+colorScale->setColorBarWidth(16);
+colorScale->setColorMap(range, createColorMap()); // separate color map object for the widget
+plot->plotLayout()->setAlignCanvasToScales(true);
+----
+
+.Vector field with color bar
+image::VectorField/ColorLegend.png[pdfwidth=11cm]
+
+The function `createColorMap()` creates the color map from above. Vector field and color bar each need their own object, since both delete their color map. Further details on the color bar can be found in <<sec:axisColorBar>>.
+
+[NOTE]
+====
+The function `magnitudeRange()` only returns the range set with `setMagnitudeRange()`, not the automatically determined one. If you have not set a range, you get an invalid interval. To return to the automatic mode, use `setMagnitudeRange(QwtInterval())`.
+====
+
+
+[[sec:vectorFieldOrigin]]
+## Origin of the arrows
+
+`setIndicatorOrigin()` determines how the arrow is positioned relative to the data point:
+
+- `QwtPlotVectorField::OriginHead` - the arrow head lies on the data point (default)
+- `QwtPlotVectorField::OriginCenter` - the arrow is centered on the data point
+- `QwtPlotVectorField::OriginTail` - the arrow starts at the data point
+
+.Position of the arrows relative to the data points (red)
+image::VectorField/IndicatorOrigin.png[pdfwidth=15cm]
+
+For fields on a grid, `OriginCenter` usually looks best, because the arrows are then distributed evenly around the data points. `OriginTail` is a good choice if something emanates from the data point, e.g. the velocity of a vehicle at its current position.
+
+[NOTE]
+====
+In Qwt 6.3.0, `setIndicatorOrigin()` does not trigger an automatic redraw, even if _autoReplot_ is enabled. If you change the origin later on, you have to call `plot->replot()` yourself.
+====
+
+
+[[sec:vectorFieldSymbols]]
+## Arrow symbols
+
+Qwt comes with two arrow symbols, which are set with `setSymbol()`:
+
+.Arrow symbols in Qwt
+[cols="3,5,3",options="header"]
+|====================
+| Class | Appearance | Color
+| `QwtVectorFieldThinArrow` | arrow made of simple lines (default), for short arrows the head gets smaller as well | `setPen()`
+| `QwtVectorFieldArrow` | filled arrow with outline, the head always has the same size | `setBrush()` for the fill, `setPen()` for the outline
+|====================
+
+.The two arrow symbols and a custom symbol
+image::VectorField/Symbols.png[pdfwidth=16cm]
+
+For the filled arrows in the center, it is best to switch off the outline:
+
+[source,cpp]
+----
+field->setSymbol(new QwtVectorFieldArrow(5, 1.5)); // vector field takes ownership of the symbol
+field->setPen(Qt::NoPen);
+field->setBrush(QColor(0,40,180));
+----
+
+Although the two arguments of `QwtVectorFieldArrow` are called `headWidth` and `tailWidth`, they are each only _half_ the width of head and shaft. So in the example, the head is 10 pixels and the shaft 3 pixels wide. `headWidth` is also the length of the head and thus the smallest possible length of the arrow: all vectors that would be shorter look the same.
+
+[NOTE]
+====
+With `MagnitudeAsColor` enabled, `setPen()` and `setBrush()` are ignored. Lines and fill both get the color from the color map, and the lines are always 1 pixel wide.
+====
+
+### Custom symbols
+
+For custom symbols, derive a class from `QwtVectorFieldSymbol` and implement three functions. The symbol is always drawn horizontally, with its tip at the point 0,0 and pointing to the right. The vector field takes care of moving and rotating it.
+
+The needles on the right in the figure are simple triangles that also get wider as they get longer:
+
+[source,cpp]
+----
+class NeedleSymbol : public QwtVectorFieldSymbol {
+public:
+	// is called with the calculated arrow length before each drawing
+	void setLength(qreal length) override { m_length = length; }
+	qreal length() const override { return m_length; }
+
+	void paint(QPainter * painter) const override {
+		// tip is located at 0,0 and points to the right
+		const qreal halfWidth = 0.15*m_length;
+		const QPointF points[3] = {
+			QPointF(0, 0), QPointF(-m_length, halfWidth), QPointF(-m_length, -halfWidth)
+		};
+		painter->drawConvexPolygon(points, 3);
+	}
+
+private:
+	qreal m_length = 10;
+};
+----
+
+Pen and brush are already set when `paint()` is called. This way, the custom symbol also works with color maps without any extra effort. The function `length()` is needed to shift the arrow for `OriginCenter` and `OriginTail`.
+
+
+[[sec:vectorFieldFilter]]
+## Thinning out large amounts of data
+
+Simulation results often contain far more vectors than can be displayed sensibly. In the following example, there are more than 13000. If you draw them all, you see nothing but a blue area:
+
+.Vector field with more than 13000 data points, without (left) and with thinning (right)
+image::VectorField/FilterVectors.png[pdfwidth=15cm]
+
+With the attribute `FilterVectors`, the vector field places a grid over the canvas and draws only one arrow per grid cell:
+
+[source,cpp]
+----
+field->setRasterSize(QSizeF(20,20)); // cell size in pixels, 20 x 20 is the default
+field->setPaintAttribute(QwtPlotVectorField::FilterVectors, true);
+----
+
+`setRasterSize()` alone has no effect, the attribute must always be enabled as well.
+
+Position and vector components are _averaged_ over all data points in the cell. Since the cell size is given in pixels, more details appear automatically when zooming in. Data points outside the canvas are sorted out right away, whereas without `FilterVectors` they are always drawn as well. So for large amounts of data, the attribute is also worthwhile because of the speed.
+
+[CAUTION]
+====
+Due to the averaging, opposing vectors can cancel each other out. Small vortices that fit into a single grid cell disappear as a result, and individual peak values are shown smaller than they are. So the thinned-out display is not suitable for reading exact values.
+====
+
+
+[[sec:vectorFieldSpectrogram]]
+## Vector field on top of a color gradient diagram
+
+Vector fields can be combined nicely with a spectrogram (see <<sec:spectrograms>>). The following example shows two heating pipes in a concrete ceiling: the colors represent the temperature, the arrows the heat flux density.
+
+.Temperature field and heat flux density, arrow length linear with limit (top) and logarithmic (bottom)
+image::VectorField/HeatFlux.png[pdfwidth=13cm]
+
+To do this, simply add both plot items to the diagram. Like the curves, the vector field has a z value of 20 and is thus automatically placed above the spectrogram (z value 8).
+
+In the example, the heat flux density right at the pipes is more than 60 times as large as at the weakest spots. With such a large value range, linear scaling does not work well: either the arrows at the pipes are huge, or the others are barely visible. In the upper diagram, the length was therefore limited with `setMaxArrowLength(24)`, but you still see almost nothing in the lower part of the ceiling.
+
+Logarithmic scaling works better. The length is calculated by the virtual function `arrowLength()`, which you can override in your own class:
+
+[source,cpp]
+----
+class LogVectorField : public QwtPlotVectorField {
+public:
+	double arrowLength(double magnitude) const override {
+		// the original function takes care of the scale factor and the length limits
+		return QwtPlotVectorField::arrowLength(std::log10(1 + magnitude));
+	}
+};
+----
+
+With a scale factor of 7, an arrow then gets about 7 pixels longer when the magnitude increases tenfold. `arrowLength()` has no influence on the colors, these are always determined from the original magnitude.
+
+
+## Vector field, axes and legend
+
+Automatic axis scaling (see <<sec:autoscaleOptions>>) only takes the positions of the data points into account, not the arrows. Arrows at the edge are therefore often cut off. A slightly larger axis range fixes this:
+
+[source,cpp]
+----
+const QRectF r = field->boundingRect(); // encloses only the data points
+const double margin = 0.4;              // additional margin in plot coordinates
+plot->setAxisScale(QwtPlot::xBottom, r.left() - margin, r.right() + margin);
+plot->setAxisScale(QwtPlot::yLeft, r.top() - margin, r.bottom() + margin);
+----
+
+In the legend, the vector field appears with its arrow symbol. However, at 8 x 8 pixels the icon is very small; the arrow is easier to recognize if the icon is a bit wider:
+
+[source,cpp]
+----
+field->setLegendIconSize(QSize(20,10));
+----
+
+The icon is always drawn with `pen()` and `brush()`, even if the arrows in the diagram are colored with a color map. So you should set a suitable pen even with `MagnitudeAsColor`, or draw a custom icon (see <<sec:legendIcons>>).

@@ -1,0 +1,332 @@
+:imagesdir: ../images
+
+<<<
+[[sec:QwtColorMap]]
+# Color Maps with QwtColorMap
+
+In the last chapter, the spectrogram turned every z value into a color. This conversion is done by a _color map_, i.e. an object of type `QwtColorMap` (header `QwtColorMap` or `qwt_color_map.h`). `QwtColorMap` itself is only the abstract base class. Qwt comes with four ready-made implementations:
+
+- `QwtLinearColorMap` - color gradient between any number of colors, or fixed colors for individual value ranges
+- `QwtHueColorMap` - runs through the hues of the color wheel
+- `QwtSaturationValueColorMap` - varies saturation and/or brightness of a hue
+- `QwtAlphaColorMap` - varies the transparency of a color
+
+.The color maps in Qwt, from the smallest value (left) to the largest value (right)
+image::ColorMap/Overview.png[pdfwidth=13cm]
+
+All diagrams in this chapter are taken from the example project `code/ColorMapGallery`.
+
+
+## Value, value range and color
+
+A color map does not know the value range of the data. Internally, it works with positions between 0 (minimum) and 1 (maximum), and the value range is passed along with every conversion:
+
+[source,cpp]
+----
+QwtLinearColorMap colorMap(Qt::blue, Qt::red);
+const QwtInterval range(15, 35);               // value range in °C
+QColor c = colorMap.color(range, 25);          // color exactly halfway between blue and red
+----
+
+Values outside the range get the color of the minimum or maximum, respectively.
+
+This way, the same kind of color map can be used for completely different data. However, you need to know where the respective element takes the value range from:
+
+.Use of color maps in Qwt
+[cols="3,5",options="header"]
+|====================
+| Class | Value range
+| `QwtPlotSpectrogram` | `QwtRasterData::interval(Qt::ZAxis)` (see <<sec:spectrograms>>)
+| `QwtPlotVectorField` | `setMagnitudeRange()`, otherwise automatically from the data (see <<sec:vectorFieldColor>>)
+| `QwtPlotSpectroCurve` (points with a z value) | `setColorRange()`, default is 0...1000
+| `QwtScaleWidget` (color bar) | first argument of `setColorMap()` (see <<sec:axisColorBar>>)
+| `QwtThermo` | scale range of the widget
+|====================
+
+For all of these classes, the color map is set with `setColorMap()`.
+
+[IMPORTANT]
+====
+Whoever is given a color map takes ownership of it and also deletes it. Therefore, you must not pass the same object to both the spectrogram and the color bar. The easiest way is to write a function that creates a new color map with every call, as in the following examples.
+====
+
+With the function `color()` you can also use color maps independently of the classes mentioned above, e.g. to color bars, markers or table cells according to their value.
+
+
+[[sec:linearColorMap]]
+## QwtLinearColorMap
+
+For most applications, `QwtLinearColorMap` is all you need. You specify the colors for minimum and maximum and add any number of _color stops_ in between, with positions between 0 and 1:
+
+[source,cpp]
+----
+QwtColorMap * createScaledColorMap() {
+	QwtLinearColorMap * colorMap = new QwtLinearColorMap(QColor(20,40,120), QColor(180,0,30));
+	colorMap->addColorStop(0.3, QColor(0,160,200));
+	colorMap->addColorStop(0.6, QColor(250,230,90));
+	return colorMap;
+}
+----
+
+If you do not specify any colors, you get a gradient from blue to yellow. This is also the default color map of spectrogram and color bar.
+
+[CAUTION]
+====
+The colors for minimum and maximum can also be set later with `setColorInterval()`. However, this function deletes _all_ existing color stops. So you always have to call it _before_ `addColorStop()`. Color stops with positions less than 0 or greater than 1 are ignored without a warning.
+====
+
+### Fixed colors for value ranges
+
+Instead of smooth transitions, you can also give each value range a fixed color. To do this, switch the mode from `ScaledColors` to `FixedColors`. The color of a color stop then applies up to the next color stop.
+
+Usually the limits are given as values, e.g. 19, 24 and 28 °C. These first have to be converted into positions between 0 and 1:
+
+[source,cpp]
+----
+const QwtInterval TEMPERATURE_RANGE(15, 35); // in [°C]
+
+// Converts a value into the position of a color stop (0...1)
+double stopPosition(const QwtInterval & range, double value) {
+	return (value - range.minValue())/range.width();
+}
+
+// Four temperature classes: < 19 °C, 19-24 °C, 24-28 °C, > 28 °C
+QwtColorMap * createClassColorMap() {
+	const QColor tooHot(200,50,40);
+	QwtLinearColorMap * colorMap = new QwtLinearColorMap(QColor(80,130,210), tooHot);
+	colorMap->setMode(QwtLinearColorMap::FixedColors);
+	colorMap->addColorStop(stopPosition(TEMPERATURE_RANGE, 19), QColor(110,190,100));
+	colorMap->addColorStop(stopPosition(TEMPERATURE_RANGE, 24), QColor(250,200,70));
+	colorMap->addColorStop(stopPosition(TEMPERATURE_RANGE, 28), tooHot);
+	return colorMap;
+}
+----
+
+.QwtLinearColorMap with smooth transitions (left), fixed colors (center) and a color jump (right)
+image::ColorMap/LinearColorMap.png[pdfwidth=16cm]
+
+The color `tooHot` appears twice here. This is not a mistake: with `FixedColors`, the color of the maximum only applies from exactly this value onwards, so the topmost class from 28 to 35 °C needs its own color stop.
+
+[NOTE]
+====
+The positions of the color stops depend on the value range. If the range changes, you have to create the color map anew, otherwise the class limits end up in the wrong place.
+====
+
+### Color jumps
+
+Sometimes you want smooth transitions, but a clearly visible jump at a certain limit, as in the figure above on the right. To get this, place two color stops at the same position. The first one determines the color below the limit, the second one the color from the limit onwards. The API documentation does not describe this, but it works reliably with Qwt 6.3.0:
+
+[source,cpp]
+----
+QwtColorMap * createThresholdColorMap() {
+	const double threshold = stopPosition(TEMPERATURE_RANGE, 24);
+	QwtLinearColorMap * colorMap = new QwtLinearColorMap(QColor(30,60,140), QColor(170,0,20));
+	colorMap->addColorStop(threshold, QColor(200,225,245)); // color below the limit
+	colorMap->addColorStop(threshold, QColor(255,215,120)); // color from the limit onwards
+	return colorMap;
+}
+----
+
+[TIP]
+====
+The same trick can be used to highlight values that exceed the value range. An additional color stop at 1 does not change the color gradient, but applies to all values from the maximum onwards:
+
+[source,cpp]
+----
+colorMap->addColorStop(1, Qt::magenta); // values >= maximum
+----
+====
+
+
+## Color maps in the HSV color model
+
+The two classes `QwtHueColorMap` and `QwtSaturationValueColorMap` work with the HSV color model. Here, a color consists of _hue_ (0 to 359), _saturation_ (0 to 255) and brightness (_value_, 0 to 255).
+
+### Hue: QwtHueColorMap
+
+`QwtHueColorMap` runs through the color wheel, by default once completely from red via yellow, green, blue and magenta back to red. This makes it particularly suitable for _periodic_ values such as angles, wind directions, phase angles or times of day, where start and end mean the same thing:
+
+[source,cpp]
+----
+QwtHueColorMap * colorMap = new QwtHueColorMap;
+colorMap->setHueInterval(0, 360); // 360 is the same as 0, i.e. red
+colorMap->setSaturation(170);     // slightly less garish
+colorMap->setValue(230);
+----
+
+.Wind direction in a vortex with linear (left) and cyclic color map (right)
+image::ColorMap/CyclicColorMap.png[pdfwidth=13cm]
+
+In the left diagram, it looks as if there were a jump in the data to the right of the vortex. In fact, it is just 359° and 0° lying next to each other. With the cyclic color map, this edge disappears.
+
+The first hue may also be greater than the second one, in which case the color wheel is traversed backwards: `setHueInterval(240, 0)` yields the well-known rainbow colors from blue to red. For several turns, use values greater than 360.
+
+### Saturation and brightness: QwtSaturationValueColorMap
+
+With `QwtSaturationValueColorMap` the hue stays the same, and saturation, brightness or both change. By default, this is a gradient from black to red. More often you want a gradient from white to a strong color:
+
+[source,cpp]
+----
+QwtSaturationValueColorMap * colorMap = new QwtSaturationValueColorMap;
+colorMap->setHue(220);                   // blue
+colorMap->setSaturationInterval(0, 255); // from white to the full color
+colorMap->setValueInterval(255, 160);    // and get slightly darker at the same time
+----
+
+
+## Transparent color maps
+
+If the spectrogram lies on top of another plot item, that item should often still be visible. This is what `QwtAlphaColorMap` is for: the color stays the same and only the opacity increases with the value:
+
+[source,cpp]
+----
+QwtAlphaColorMap * colorMap = new QwtAlphaColorMap(QColor(210,30,0));
+colorMap->setAlphaInterval(0, 220); // 0 = transparent, 255 = opaque
+spectro->setColorMap(colorMap);
+----
+
+.Temperature distribution as a semi-transparent spectrogram on top of a floor plan
+image::ColorMap/AlphaColorMap.png[pdfwidth=10cm]
+
+The floor plan in the example is a `QwtPlotShapeItem`. By default, it has the same z value of 8 as the spectrogram, so it was moved to the back with `setZ(5)`.
+
+If you want several colors _and_ transparency, use a `QwtLinearColorMap` with semi-transparent colors, e.g. `QColor(250,200,70,120)`. The alpha value is then interpolated in the same way as red, green and blue.
+
+[CAUTION]
+====
+In Qwt 6.3.0, `QwtAlphaColorMap` always draws the minimum and all values below it _completely_ transparent, even if you have set a different lower limit with `setAlphaInterval()`. With `setAlphaInterval(0, ...)` you won't notice this. If you need a visible color at the minimum as well, it is better to use a `QwtLinearColorMap` with two semi-transparent colors.
+====
+
+
+[[sec:chooseColorMap]]
+## Choosing the right color map
+
+Colors are quickly put together, but not every color map represents the data correctly. Three rules help you choose.
+
+### Uniform brightness
+
+Differences in brightness are perceived much more strongly than differences in hue. In a good color map, the brightness therefore increases or decreases uniformly. The popular rainbow colors do not meet this requirement:
+
+.Brightness of the rainbow colors ("Regenbogen") and the Viridis colors, each shown below in grayscale ("in Graustufen")
+image::ColorMap/Brightness.png[pdfwidth=13cm]
+
+At cyan and yellow, the rainbow is considerably brighter than at green, blue and red. This creates stripes and edges in the diagram that do not exist in the data at all. In a black-and-white printout, small and large values can no longer be told apart.
+
+A good alternative is the color map _Viridis_, known from the Python library Matplotlib. It is also easy to read for people with color vision deficiency and can be reproduced with sufficient accuracy using five colors:
+
+[source,cpp]
+----
+QwtLinearColorMap * createViridisColorMap() {
+	QwtLinearColorMap * colorMap = new QwtLinearColorMap(QColor(0x440154), QColor(0xfde725));
+	colorMap->addColorStop(0.25, QColor(0x3b528b));
+	colorMap->addColorStop(0.50, QColor(0x21918c));
+	colorMap->addColorStop(0.75, QColor(0x5ec962));
+	return colorMap;
+}
+----
+
+### Neutral center for positive and negative values
+
+With deviations, differences or balances, the main question is whether a value is above or below zero. For this, use two contrasting colors with a neutral center:
+
+[source,cpp]
+----
+QwtColorMap * createDivergingColorMap() {
+	QwtLinearColorMap * colorMap = new QwtLinearColorMap(QColor(30,80,170), QColor(180,20,40));
+	colorMap->addColorStop(0.5, QColor(245,245,245));
+	return colorMap;
+}
+----
+
+However, this only works if zero lies exactly in the middle of the value range. In the following example, the data ranges from -2 to 6 K:
+
+.Deviation from the setpoint, on the left with the value range of the data, on the right with a symmetric value range
+image::ColorMap/DivergingColorMap.png[pdfwidth=14cm]
+
+On the left, white stands for +2 K, and places without any deviation are blue. The symmetric range in the right diagram is calculated by the function `symmetrize()`:
+
+[source,cpp]
+----
+const QwtInterval range(-2, 6);
+const QwtInterval symmetricRange = range.symmetrize(0); // -6 to 6
+----
+
+### Fixed value range for comparisons
+
+If you show several diagrams side by side, or if the data changes over time, all diagrams should use the same value range. If you recalculate it for every data set, the same color stands for a different value each time.
+
+
+[[sec:ownColorMap]]
+## Custom color maps
+
+All color maps in Qwt distribute the colors linearly over the value range. With data that spans several orders of magnitude, you then see little more than the largest values. A logarithmic mapping helps here.
+
+For a custom color map, derive from `QwtColorMap` and implement the function `rgb()`. If, as here, you only want to change the mapping, it is better to derive from `QwtLinearColorMap` and thus keep the color stops:
+
+[source,cpp]
+----
+// Color map with logarithmic mapping, the value range must be greater than 0
+class LogColorMap : public QwtLinearColorMap {
+public:
+	LogColorMap(const QColor & from, const QColor & to) : QwtLinearColorMap(from, to) {}
+
+	QRgb rgb(const QwtInterval & interval, double value) const override {
+		if (value <= interval.minValue())
+			return QwtLinearColorMap::rgb(interval, value); // also values <= 0
+		const QwtInterval logInterval(std::log10(interval.minValue()),
+									  std::log10(interval.maxValue()));
+		return QwtLinearColorMap::rgb(logInterval, std::log10(value));
+	}
+};
+----
+
+.Pollutant concentration around two sources with linear (left) and logarithmic color map (right)
+image::ColorMap/LogColorMap.png[pdfwidth=14cm]
+
+The second source is hardly visible in the left diagram. For the color bar to be correct as well, the axis additionally needs a logarithmic scale:
+
+[source,cpp]
+----
+plot->setAxisScaleEngine(QwtPlot::yRight, new QwtLogScaleEngine);
+plot->axisWidget(QwtPlot::yRight)->setColorMap(range, createLogConcentrationColorMap());
+----
+
+[NOTE]
+====
+The function `rgb()` is called for every pixel, and in a spectrogram even from several threads at the same time. So it should be fast and must not modify any member variables of the object.
+====
+
+
+## Format and speed
+
+Color maps come in two formats, which are specified in the constructor or with `setFormat()`:
+
+- `QwtColorMap::RGB` - the color is calculated individually for every pixel (default)
+- `QwtColorMap::Indexed` - only 256 colors are calculated in advance, and every pixel stores the index of its color
+
+With `Indexed`, the image of the spectrogram needs only a quarter of the memory, and the color mapping is faster. You can also get the speed advantage with the `RGB` format by enabling a table of precalculated colors in the spectrogram:
+
+[source,cpp]
+----
+spectro->setColorTableSize(256); // 0 = do not use a table (default)
+----
+
+This is only noticeable if the function `value()` of the raster data is itself very fast. If calculating the z values takes longer, optimizing that part is more worthwhile.
+
+[CAUTION]
+====
+The `Indexed` format knows no gaps: pixels with NAN values are not transparent but get the color of the minimum. For spectrograms with holes, you therefore have to use `RGB`.
+
+In addition, both `Indexed` and `setColorTableSize()` assume a linear mapping. They do not work with the `LogColorMap` from above.
+====
+
+
+## Common pitfalls
+
+*The color bar is empty, the spectrogram is empty or full of random pixels.* In this case, the width of the value range is often 0, e.g. because all data values are the same. The color maps then only return a transparent color, and the spectrogram does not even calculate the pixels. For constant data, you should therefore artificially enlarge the value range a little.
+
+*Changes to the color map are not visible.* Plot items do not notice if you modify a color map after passing it to them. Instead of adjusting the old color map, simply pass a new one with `setColorMap()`.
+
+*Color bar and diagram do not match.* Both have their own color maps and their own value ranges, which you always have to change together (see <<sec:axisColorBar>>).
+
+*Crashes or random colors with NAN values.* `QwtLinearColorMap` does not check for NAN. In a spectrogram, NAN values are sorted out beforehand, but only as long as the attribute `QwtRasterData::WithoutGaps` is not set. If you call `rgb()` or `color()` yourself, you also have to do the check yourself.

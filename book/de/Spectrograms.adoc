@@ -144,7 +144,7 @@ Am Einfachsten ist die Verwendung der speziellen Implementierung `QwtLinearColor
 
 [source,c++]
 ----
-LinearColorMap * cm = new LinearColorMap( QwtColorMap::RGB );
+QwtLinearColorMap * cm = new QwtLinearColorMap( QwtColorMap::RGB );
 cm->setColorInterval(QColor(0x000080), QColor(0x800000));
 cm->addColorStop(0.2, QColor(0x0080ff));
 cm->addColorStop(0.5, QColor(0x00ff00));
